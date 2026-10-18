@@ -1,11 +1,13 @@
 import myAxios from "@/request";
 import { AxiosPromise } from "axios";
+import API from "@/api";
+type Response<T> = { code: number; data: T; message?: string };
 
 /**
  * 创建考试 Session
  * @returns sessionId
  */
-export const createSessionUsingPost = (): AxiosPromise<string> => {
+export const createSessionUsingPost = (): AxiosPromise<Response<string>> => {
   return myAxios({
     url: "/api/exam/session/create",
     method: "post",
@@ -28,7 +30,7 @@ export const generateExamUsingPost = (
   sessionId: string,
   appName?: string,
   appDesc?: string
-): AxiosPromise<API.QuestionContentDTO[]> => {
+): AxiosPromise<Response<API.QuestionContentDTO[]>> => {
   const formData = new FormData();
   formData.append("file", file);
   formData.append("sessionId", sessionId);
@@ -42,9 +44,6 @@ export const generateExamUsingPost = (
     url: "/api/exam/generate",
     method: "post",
     data: formData,
-    headers: {
-      "Content-Type": "multipart/form-data",
-    },
   });
 };
 
@@ -55,7 +54,7 @@ export const generateExamUsingPost = (
  */
 export const getExamResultUsingGet = (
   sessionId: string
-): AxiosPromise<API.QuestionContentDTO[]> => {
+): AxiosPromise<Response<API.QuestionContentDTO[]>> => {
   return myAxios({
     url: "/api/exam/result",
     method: "get",
@@ -72,7 +71,7 @@ export const getExamResultUsingGet = (
  */
 export const deleteSessionUsingPost = (
   sessionId: string
-): AxiosPromise<boolean> => {
+): AxiosPromise<Response<boolean>> => {
   return myAxios({
     url: "/api/exam/session/delete",
     method: "post",
@@ -93,7 +92,7 @@ export const modifyQuestionUsingPost = (
   sessionId: string,
   index: number,
   userPrompt: string
-): AxiosPromise<API.QuestionContentDTO[]> => {
+): AxiosPromise<Response<API.QuestionContentDTO[]>> => {
   return myAxios({
     url: "/api/exam/modify",
     method: "post",
@@ -123,7 +122,7 @@ export const saveExamUsingPost = (
   appDesc?: string,
   appType: number = 0,
   scoringStrategy: number = 0
-): AxiosPromise<number> => {
+): AxiosPromise<Response<number>> => {
   return myAxios({
     url: "/api/exam/save",
     method: "post",

@@ -37,7 +37,12 @@
     @page-change="onPageChange"
   >
     <template #resultPicture="{ record }">
-      <a-image width="64" :src="record.resultPicture" />
+      <a-image
+        v-if="record.resultPicture"
+        width="56"
+        :src="record.resultPicture"
+      />
+      <span v-else class="muted">—</span>
     </template>
     <template #createTime="{ record }">
       {{ dayjs(record.createTime).format("YYYY-MM-DD HH:mm:ss") }}
@@ -165,44 +170,25 @@ watchEffect(() => {
 
 // 表格列配置
 const columns = [
-  {
-    title: "id",
-    dataIndex: "id",
-  },
-  {
-    title: "名称",
-    dataIndex: "resultName",
-  },
+  { title: "名称", dataIndex: "resultName", width: 120, ellipsis: true },
   {
     title: "描述",
     dataIndex: "resultDesc",
+    ellipsis: true,
+    tooltip: true,
   },
   {
     title: "图片",
     dataIndex: "resultPicture",
     slotName: "resultPicture",
+    width: 70,
   },
-  {
-    title: "结果属性",
-    dataIndex: "resultProp",
-  },
-  {
-    title: "评分范围",
-    dataIndex: "resultScoreRange",
-  },
-  {
-    title: "创建时间",
-    dataIndex: "createTime",
-    slotName: "createTime",
-  },
-  {
-    title: "更新时间",
-    dataIndex: "updateTime",
-    slotName: "updateTime",
-  },
+  { title: "结果属性", dataIndex: "resultProp", width: 120, ellipsis: true },
+  { title: "评分范围", dataIndex: "resultScoreRange", width: 90 },
   {
     title: "操作",
     slotName: "optional",
+    width: 140,
   },
 ];
 </script>

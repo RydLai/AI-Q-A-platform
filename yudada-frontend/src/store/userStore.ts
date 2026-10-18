@@ -16,10 +16,14 @@ export const useLoginUserStore = defineStore("counter", () => {
   }
 
   async function fetchLoginUser() {
-    const res = await getLoginUserUsingGet();
-    if (res.data.code === 0 && res.data.data) {
-      loginUser.value = res.data.data;
-    } else {
+    try {
+      const res = await getLoginUserUsingGet();
+      if (res.data.code === 0 && res.data.data) {
+        loginUser.value = res.data.data;
+      } else {
+        loginUser.value = { userRole: ACCESS_ENUM.NOT_LOGIN };
+      }
+    } catch {
       loginUser.value = { userRole: ACCESS_ENUM.NOT_LOGIN };
     }
   }

@@ -1,25 +1,42 @@
 import { RouteRecordRaw } from "vue-router";
 import ACCESS_ENUM from "@/access/accessEnum";
-import UserLayout from "@/layouts/UserLayout.vue";
-import noAuthPage from "@/views/NoAuthPage.vue";
-import UserRegisterPage from "@/views/user/UserRegisterPage.vue";
-import UserLoginPage from "@/views/user/UserLoginPage.vue";
-import AdminUserPage from "@/views/admin/AdminUserPage.vue";
-import AdminAppPage from "@/views/admin/AdminAppPage.vue";
-import AdminQuestionPage from "@/views/admin/AdminQuestionPage.vue";
-import AdminScoringResultPage from "@/views/admin/AdminScoringResultPage.vue";
-import AdminUserAnswerPage from "@/views/admin/AdminUserAnswerPage.vue";
-import HomePage from "@/views/HomePage.vue";
-import AppDetailPage from "@/views/app/AppDetailPage.vue";
-import AddScoringResultPage from "@/views/add/AddScoringResultPage.vue";
-import AddAppPage from "@/views/add/AddAppPage.vue";
-import AiAddAppPage from "@/views/add/AiAddAppPage.vue";
-import AddQuestionPage from "@/views/add/AddQuestionPage.vue";
-import DoAnswerPage from "@/views/answer/DoAnswerPage.vue";
-import AnswerResultPage from "@/views/answer/AnswerResultPage.vue";
-import MyAnswerPage from "@/views/answer/MyAnswerPage.vue";
+const UserLayout = () => import("@/layouts/UserLayout.vue");
+const noAuthPage = () => import("@/views/NoAuthPage.vue");
+const UserRegisterPage = () => import("@/views/user/UserRegisterPage.vue");
+const UserLoginPage = () => import("@/views/user/UserLoginPage.vue");
+const AdminUserPage = () => import("@/views/admin/AdminUserPage.vue");
+const AdminAppPage = () => import("@/views/admin/AdminAppPage.vue");
+const AdminQuestionPage = () => import("@/views/admin/AdminQuestionPage.vue");
+const AdminScoringResultPage = () =>
+  import("@/views/admin/AdminScoringResultPage.vue");
+const AdminUserAnswerPage = () =>
+  import("@/views/admin/AdminUserAnswerPage.vue");
+const HomePage = () => import("@/views/HomePage.vue");
+const AppDetailPage = () => import("@/views/app/AppDetailPage.vue");
+const AddScoringResultPage = () =>
+  import("@/views/add/AddScoringResultPage.vue");
+const AddAppPage = () => import("@/views/add/AddAppPage.vue");
+const AiAddAppPage = () => import("@/views/add/AiAddAppPage.vue");
+const AddQuestionPage = () => import("@/views/add/AddQuestionPage.vue");
+const DoAnswerPage = () => import("@/views/answer/DoAnswerPage.vue");
+const AnswerResultPage = () => import("@/views/answer/AnswerResultPage.vue");
+const MyAnswerPage = () => import("@/views/answer/MyAnswerPage.vue");
 
 export const routes: Array<RouteRecordRaw> = [
+  { path: "/hotspots", name: "热点闯关", component: () => import("@/views/hotspot/HotspotListPage.vue") },
+  { path: "/hotspot/:id", name: "热点挑战", component: () => import("@/views/hotspot/HotspotPlayPage.vue"), meta: { access: ACCESS_ENUM.USER, hideInMenu: true } },
+  { path: "/admin/hotspots", name: "热点管理", component: () => import("@/views/admin/AdminHotspotPage.vue"), meta: { access: ACCESS_ENUM.ADMIN } },
+  {
+    path: "/search",
+    name: "全站搜索",
+    component: () => import("@/views/search/SearchPage.vue"),
+  },
+  {
+    path: "/knowledge",
+    name: "知识库问答",
+    component: () => import("@/views/knowledge/KnowledgePage.vue"),
+    meta: { access: ACCESS_ENUM.USER },
+  },
   {
     path: "/",
     name: "主页",
@@ -29,6 +46,9 @@ export const routes: Array<RouteRecordRaw> = [
     path: "/add/app/",
     name: "创建应用",
     component: AddAppPage,
+    meta: {
+      access: ACCESS_ENUM.USER,
+    },
   },
   {
     path: "/add/app_ai",
@@ -44,6 +64,7 @@ export const routes: Array<RouteRecordRaw> = [
     props: true,
     component: AddAppPage,
     meta: {
+      access: ACCESS_ENUM.USER,
       hideInMenu: true,
     },
   },
@@ -53,6 +74,7 @@ export const routes: Array<RouteRecordRaw> = [
     component: AddQuestionPage,
     props: true,
     meta: {
+      access: ACCESS_ENUM.USER,
       hideInMenu: true,
     },
   },
@@ -62,6 +84,7 @@ export const routes: Array<RouteRecordRaw> = [
     component: AddScoringResultPage,
     props: true,
     meta: {
+      access: ACCESS_ENUM.USER,
       hideInMenu: true,
     },
   },

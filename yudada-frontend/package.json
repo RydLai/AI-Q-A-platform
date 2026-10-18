@@ -1,10 +1,12 @@
 {
   "name": "yudada-frontend",
+  "description": "AI 智能答题应用平台 · 前端",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build",
+    "test:regression": "node --test tests/regression.test.cjs",
     "lint": "vue-cli-service lint",
     "openapi2ts": "openapi2ts"
   },

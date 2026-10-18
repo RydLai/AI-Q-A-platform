@@ -1,13 +1,27 @@
 <template>
   <div class="ai-add-app-page">
     <div class="page-header">
-      <h2>AI 创建应用</h2>
+      <div>
+        <span class="eyebrow">创作</span>
+        <h2>AI 创建应用</h2>
+        <p>上传一份文档，和 AI 一起把它变成一套可用的题目。</p>
+      </div>
       <a-space>
-        <a-button v-if="questions.length > 0" type="primary" @click="handleSaveApp">
+        <a-button
+          v-if="questions.length > 0"
+          type="primary"
+          :loading="saving"
+          :disabled="uploading || loading"
+          @click="handleSaveApp"
+        >
           <template #icon><icon-check /></template>
           保存应用
         </a-button>
-        <a-button v-if="sessionId" @click="handleEndSession">
+        <a-button
+          v-if="sessionId"
+          :disabled="uploading || loading || saving"
+          @click="handleEndSession"
+        >
           <template #icon><icon-close /></template>
           结束会话
         </a-button>
@@ -35,12 +49,15 @@
                 {{ getQuestionTypeName(question.options) }}
               </a-tag>
               <a-button type="text" size="small" @click="handleAiModify(index)">
-                <template #icon><icon-bot /></template>
+                <template #icon><icon-robot /></template>
                 AI 修改
               </a-button>
             </div>
             <div class="question-content">{{ question.title }}</div>
-            <div class="question-options" v-if="question.options && question.options.length > 0">
+            <div
+              class="question-options"
+              v-if="question.options && question.options.length > 0"
+            >
               <div
                 v-for="(option, optIndex) in question.options"
                 :key="optIndex"
@@ -115,7 +132,10 @@
             </div>
             <template v-else>
               <!-- 应用信息展示 -->
-              <div v-if="uploadForm.appName || uploadForm.appDesc" class="app-info-card">
+              <div
+                v-if="uploadForm.appName || uploadForm.appDesc"
+                class="app-info-card"
+              >
                 <div v-if="uploadForm.appName" class="app-info-item">
                   <span class="app-info-label">应用名称：</span>
                   <span class="app-info-value">{{ uploadForm.appName }}</span>
@@ -135,7 +155,7 @@
                   <icon-robot v-else size="20" />
                 </div>
                 <div class="message-content">
-                  <div class="message-text" v-html="formatMessage(msg.content)"></div>
+                  <div class="message-text">{{ msg.content }}</div>
                 </div>
               </div>
               <div v-if="loading" class="loading-indicator">
@@ -147,12 +167,16 @@
           <div class="chat-input" v-if="hasUploaded">
             <a-input
               v-model="inputMessage"
-              placeholder="输入消息与 AI 对话..."
+              placeholder="输入题目修改要求..."
               @press-enter="sendMessage"
               allow-clear
             >
               <template #append>
-                <a-button type="primary" @click="sendMessage" :loading="loading">
+                <a-button
+                  type="primary"
+                  @click="sendMessage"
+                  :loading="loading"
+                >
                   <icon-send />
                 </a-button>
               </template>
@@ -172,518 +196,296 @@ import {
   IconRobot,
   IconUser,
   IconSend,
-  IconBot,
   IconCheck,
   IconClose,
 } from "@arco-design/web-vue/es/icon";
 import { Message } from "@arco-design/web-vue";
 import API from "@/api";
+import { useRouter } from "vue-router";
+import { useLoginUserStore } from "@/store/userStore";
 import {
   createSessionUsingPost,
   deleteSessionUsingPost,
   generateExamUsingPost,
+  getExamResultUsingGet,
   modifyQuestionUsingPost,
   saveExamUsingPost,
 } from "@/api/examController";
-
-// 题目选项类型（复用 API 定义的 Option）
 type QuestionOption = API.Option;
-
-// 题目类型（复用 API 定义的 QuestionContentDTO）
-interface Question extends API.QuestionContentDTO {}
-
-// 聊天消息类型
-interface ChatMessage {
-  role: "user" | "ai";
-  content: string;
-}
-
-// SessionStorage Key
-const STORAGE_KEY = "ai_exam_data";
-
-// 当前修改的题目索引
-let currentModifyIndex: number | null = null;
-
-// 上传表单数据
-const uploadForm = ref({
-  appName: "",
-  appDesc: "",
-});
-
-// 响应式数据
-const questions = ref<Question[]>([]);
-const messages = ref<ChatMessage[]>([]);
-const inputMessage = ref("");
-const loading = ref(false);
-const uploading = ref(false);
-const hasUploaded = ref(false);
-const sessionId = ref<string>("");
+const router = useRouter();
+const STORAGE_KEY = "ai_exam_data:" + useLoginUserStore().loginUser.id;
+const uploadForm = ref({ appName: "", appDesc: "" });
+const questions = ref<API.QuestionContentDTO[]>([]);
+const messages = ref<{ role: string; content: string }[]>([]);
+const inputMessage = ref(""),
+  sessionId = ref("");
+const loading = ref(false),
+  uploading = ref(false),
+  saving = ref(false),
+  hasUploaded = ref(false);
 const chatContainerRef = ref<HTMLElement>();
-
-/**
- * 从 sessionStorage 恢复数据
- */
-const restoreFromStorage = () => {
+let currentModifyIndex: number | null = null;
+const saveToStorage = () => {
+  if (sessionId.value && questions.value.length)
+    sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        sessionId: sessionId.value,
+        uploadForm: uploadForm.value,
+      })
+    );
+};
+const createSession = async () => {
+  const res = await createSessionUsingPost();
+  if (res.data.code !== 0 || !res.data.data)
+    throw new Error(res.data.message || "创建会话失败");
+  sessionId.value = res.data.data;
+};
+onMounted(async () => {
   try {
     const saved = sessionStorage.getItem(STORAGE_KEY);
     if (saved) {
-      const data = JSON.parse(saved);
-      if (data.sessionId && data.questions && data.questions.length > 0) {
-        sessionId.value = data.sessionId;
-        questions.value = data.questions;
-        hasUploaded.value = true;
-        // 恢复聊天消息
-        if (data.messages && data.messages.length > 0) {
-          messages.value = data.messages;
+      try {
+        const draft = JSON.parse(saved);
+        const res = await getExamResultUsingGet(draft.sessionId);
+        if (res.data.code === 0 && res.data.data?.length) {
+          sessionId.value = draft.sessionId;
+          questions.value = res.data.data;
+          uploadForm.value = draft.uploadForm;
+          hasUploaded.value = true;
+          messages.value = [
+            { role: "ai", content: "已从服务器恢复题目草稿。" },
+          ];
+          return;
         }
-        // 恢复表单数据
-        if (data.uploadForm) {
-          uploadForm.value = data.uploadForm;
-        }
-        console.log("已从缓存恢复数据，sessionId:", sessionId.value);
-        return true;
+      } catch {
+        /* 失效草稿重新创建 */
       }
+      sessionStorage.removeItem(STORAGE_KEY);
     }
-  } catch (e) {
-    console.error("恢复缓存数据失败:", e);
-  }
-  return false;
-};
-
-/**
- * 保存数据到 sessionStorage
- */
-const saveToStorage = () => {
-  try {
-    const data = {
-      sessionId: sessionId.value,
-      questions: questions.value,
-      messages: messages.value,
-      uploadForm: uploadForm.value,
-    };
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    console.log("数据已保存到缓存");
-  } catch (e) {
-    console.error("保存缓存数据失败:", e);
-  }
-};
-
-/**
- * 页面挂载时
- */
-onMounted(async () => {
-  // 先尝试从缓存恢复数据
-  if (restoreFromStorage()) {
-    return;
-  }
-
-  // 没有缓存，创建新 Session
-  try {
-    console.log("正在创建 Session...");
-    const res = await createSessionUsingPost();
-    console.log("响应数据:", res.data);
-    if (res.data?.code === 0 && res.data?.data) {
-      sessionId.value = res.data.data;
-      console.log("Session 创建成功:", sessionId.value);
-    } else {
-      Message.error("创建会话失败：" + (res.data?.message || "未知错误"));
-    }
+    await createSession();
   } catch (error: any) {
-    console.error("创建 Session 失败:", error);
-    Message.error("连接服务器失败，请检查后端是否运行");
+    Message.error(error.message || "连接服务器失败");
   }
 });
-
-// 监听数据变化，自动保存到 sessionStorage
-watch([questions, messages, uploadForm], () => {
-  if (sessionId.value) {
-    saveToStorage();
-  }
-}, { deep: true });
-
-/**
- * 获取题目类型名称
- */
-const getQuestionTypeName = (options?: QuestionOption[]) => {
-  if (!options || options.length === 0) return "问答";
-  // 单选：2-4 个选项；多选：超过 4 个选项
-  return options.length <= 4 ? "单选" : "多选";
-};
-
-/**
- * 获取题目类型颜色
- */
-const getQuestionTypeColor = (options?: QuestionOption[]) => {
-  if (!options || options.length === 0) return "orange";
-  return options.length <= 4 ? "blue" : "green";
-};
-
-/**
- * 处理文件上传
- * @param fileObj Arco UploadChange 事件对象
- */
-const handleFileChange = (fileObj: any) => {
-  console.log("文件变化事件参数:", fileObj);
-
-  let file: File | undefined;
-
-  if (Array.isArray(fileObj) && fileObj.length > 0) {
-    // fileObj[0].file 直接就是 File 对象
-    file = fileObj[0].file;
-  } else if (fileObj?.file) {
-    file = fileObj.file;
-  }
-
-  if (!file) {
-    Message.warning("无法获取文件，请重试");
-    return;
-  }
-
-  console.log("获取到文件:", file.name, "大小:", file.size);
-
-  if (!sessionId.value) {
-    Message.warning("会话未建立，请刷新页面重试");
-    return;
-  }
-
-  // 立即切换到对话界面
-  hasUploaded.value = true;
-  // 添加用户上传文件的消息
-  messages.value.push({
-    role: "user",
-    content: `上传了文件：<strong>${file.name}</strong>`,
-  });
-  // 添加 AI 等待消息
-  messages.value.push({
-    role: "ai",
-    content: `收到文件，正在分析文档并生成题目，请稍候...`,
-  });
-  nextTick(() => scrollToBottom());
-
-  uploading.value = true;
-
-  /**
-   * 执行上传
-   */
-  const doUpload = async () => {
-    try {
-      console.log("开始上传... appName:", uploadForm.value.appName, "appDesc:", uploadForm.value.appDesc);
-      const res = await generateExamUsingPost(
-        file!,
-        sessionId.value,
-        uploadForm.value.appName || undefined,
-        uploadForm.value.appDesc || undefined
-      );
-      console.log("上传响应:", res.data);
-
-      if (res.data.code === 0 && res.data.data) {
-        questions.value = res.data.data;
-
-        // 移除 AI 的等待消息，添加成功消息
-        messages.value.pop();
-        messages.value.push({
-          role: "ai",
-          content: `已成功上传并分析文件，生成 <strong>${questions.value.length} 道题目</strong>。左侧预览区可以查看生成的题目。您可以点击题目上的"AI 修改"按钮进行调整。`,
-        });
-
-        saveToStorage();
-        Message.success("题目生成成功！");
-        nextTick(() => scrollToBottom());
-      } else {
-        // 移除等待消息
-        messages.value.pop();
-        const errorCode = res.data.code;
-        if (errorCode === 40400) {
-          messages.value.push({
-            role: "ai",
-            content: `会话已过期，请刷新页面重新上传`,
-          });
-          sessionId.value = "";
-        } else {
-          messages.value.push({
-            role: "ai",
-            content: `生成失败：${res.data.message || "未知错误"}`,
-          });
-        }
-        nextTick(() => scrollToBottom());
-      }
-    } catch (error: any) {
-      // 移除等待消息
-      messages.value.pop();
-      console.error("上传失败:", error);
-      if (error.response?.data?.code === 40400) {
-        messages.value.push({
-          role: "ai",
-          content: `会话已过期，请刷新页面重新上传`,
-        });
-        sessionId.value = "";
-      } else {
-        messages.value.push({
-          role: "ai",
-          content: `上传失败，请检查网络连接`,
-        });
-      }
-      nextTick(() => scrollToBottom());
-    } finally {
-      uploading.value = false;
-    }
-  };
-
-  doUpload();
-};
-
-/**
- * 点击 AI 修改按钮
- */
-const handleAiModify = (index: number) => {
-  currentModifyIndex = index;
-  inputMessage.value = `修改第 ${index + 1} 题：`;
-  Message.info(`正在修改第 ${index + 1} 题，请在右侧输入修改要求后发送`);
-};
-
-/**
- * 发送消息
- */
-const sendMessage = async () => {
-  if (!inputMessage.value.trim() || loading.value) return;
-
-  if (!sessionId.value) {
-    Message.error("会话已过期，请刷新页面");
-    return;
-  }
-
-  const userMsg = inputMessage.value.trim();
-  inputMessage.value = "";
-
-  messages.value.push({
-    role: "user",
-    content: userMsg,
-  });
-
-  loading.value = true;
+watch([questions, uploadForm], saveToStorage, { deep: true });
+const getQuestionTypeName = () => "单选";
+const getQuestionTypeColor = () => "blue";
+const scrollToBottom = async () => {
   await nextTick();
-  scrollToBottom();
-
+  if (chatContainerRef.value)
+    chatContainerRef.value.scrollTop = chatContainerRef.value.scrollHeight;
+};
+const handleFileChange = async (fileObj: any) => {
+  if (uploading.value || loading.value || saving.value) return;
+  const file: File | undefined = Array.isArray(fileObj)
+    ? fileObj[0]?.file
+    : fileObj?.file;
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024 || !/\.(pdf|docx?|txt)$/i.test(file.name)) {
+    Message.warning("请上传 10MB 以内的 PDF、Word 或 TXT");
+    return;
+  }
+  uploading.value = true;
   try {
-    let res;
-
-    // 判断是否是修改题目请求
-    if (currentModifyIndex !== null && userMsg.includes("修改第")) {
-      res = await modifyQuestionUsingPost(
-        sessionId.value,
-        currentModifyIndex + 1, // 接口要求从 1 开始
-        userMsg
-      );
-
-      if (res.data.code === 0 && res.data.data) {
-        // 更新题目列表
-        questions.value = res.data.data;
-        currentModifyIndex = null;
-
-        messages.value.push({
-          role: "ai",
-          content: `题目已修改完成！左侧预览区已更新。`,
-        });
-
-        Message.success("题目修改成功！");
-      } else {
-        const errorCode = res.data.code;
-        if (errorCode === 40400) {
-          Message.error("会话已过期，请刷新页面");
-          sessionId.value = "";
-        } else if (errorCode === 40000) {
-          Message.error("修改失败：" + res.data.message);
-        } else {
-          Message.error("修改失败：" + (res.data.message || "未知错误"));
-        }
+    if (!sessionId.value) await createSession();
+    hasUploaded.value = true;
+    messages.value.push(
+      { role: "user", content: "上传了文件：" + file.name },
+      { role: "ai", content: "正在分析文档并生成题目，请稍候..." }
+    );
+    scrollToBottom();
+    const res = await generateExamUsingPost(
+      file,
+      sessionId.value,
+      uploadForm.value.appName,
+      uploadForm.value.appDesc
+    );
+    if (res.data.code !== 0 || !res.data.data?.length) {
+      if (res.data.code === 40400) {
+        sessionId.value = "";
+        sessionStorage.removeItem(STORAGE_KEY);
       }
-    } else {
-      // 普通对话，模拟 AI 响应
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      messages.value.push({
-        role: "ai",
-        content: `我已收到您的消息。如果您需要修改题目，请点击左侧题目卡片上的"AI 修改"按钮，或直接输入"修改第 X 题：..."。`,
-      });
+      throw new Error(res.data.message || "生成失败");
     }
+    questions.value = res.data.data;
+    messages.value.push({
+      role: "ai",
+      content:
+        "已生成 " + questions.value.length + " 道单选题。可选择题目继续修改。",
+    });
+    saveToStorage();
   } catch (error: any) {
-    console.error("请求失败:", error);
-    if (error.response?.data?.code === 40400) {
-      Message.error("会话已过期，请刷新页面");
-      sessionId.value = "";
-    } else {
-      Message.error("请求失败，请检查网络连接");
-    }
+    Message.error(error.message || "上传失败");
+    hasUploaded.value = questions.value.length > 0;
   } finally {
-    loading.value = false;
-    await nextTick();
+    uploading.value = false;
     scrollToBottom();
   }
 };
-
-/**
- * 格式化消息内容
- */
-const formatMessage = (content: string) => {
-  return content.replace(/\n/g, "<br/>");
+const handleAiModify = (index: number) => {
+  currentModifyIndex = index;
+  inputMessage.value = "修改第 " + (index + 1) + " 题：";
 };
-
-/**
- * 滚动到底部
- */
-const scrollToBottom = () => {
-  if (chatContainerRef.value) {
-    chatContainerRef.value.scrollTop = chatContainerRef.value.scrollHeight;
+const sendMessage = async () => {
+  if (
+    !inputMessage.value.trim() ||
+    loading.value ||
+    uploading.value ||
+    saving.value
+  )
+    return;
+  const prompt = inputMessage.value.trim();
+  const parsed = /^修改第\s*(\d+)\s*题/.exec(prompt);
+  const index = parsed ? Number(parsed[1]) - 1 : currentModifyIndex;
+  if (index === null || index < 0 || index >= questions.value.length) {
+    Message.info("请先选择左侧需要修改的题目");
+    return;
+  }
+  loading.value = true;
+  inputMessage.value = "";
+  messages.value.push({ role: "user", content: prompt });
+  scrollToBottom();
+  try {
+    const res = await modifyQuestionUsingPost(
+      sessionId.value,
+      index + 1,
+      prompt
+    );
+    if (res.data.code !== 0 || !res.data.data)
+      throw new Error(res.data.message || "修改失败");
+    questions.value = res.data.data;
+    currentModifyIndex = null;
+    messages.value.push({ role: "ai", content: "题目已修改，预览区已更新。" });
+    saveToStorage();
+  } catch (error: any) {
+    Message.error(error.message || "修改失败");
+  } finally {
+    loading.value = false;
+    scrollToBottom();
   }
 };
-
-/**
- * 保存应用
- */
 const handleSaveApp = async () => {
-  if (!sessionId.value) {
-    Message.warning("会话已过期，请重新上传文件");
+  if (
+    saving.value ||
+    loading.value ||
+    uploading.value ||
+    !questions.value.length
+  )
     return;
-  }
-
-  if (questions.value.length === 0) {
-    Message.warning("没有可保存的题目");
-    return;
-  }
-
-  // 如果用户已经填写了应用名称和描述，使用表单中的值
-  let appName = uploadForm.value.appName;
-  let appDesc = uploadForm.value.appDesc;
-
-  // 如果没有填写，提示用户
-  if (!appName) {
-    appName = prompt("请输入应用名称：");
-    if (!appName) {
-      return;
-    }
-  }
-
+  const name =
+    uploadForm.value.appName.trim() ||
+    window.prompt("请输入应用名称：")?.trim();
+  if (!name) return;
+  saving.value = true;
   try {
     const res = await saveExamUsingPost(
       sessionId.value,
-      appName,
-      appDesc || undefined
+      name,
+      uploadForm.value.appDesc,
+      0,
+      0
     );
-
-    if (res.data.code === 0 && res.data.data) {
-      Message.success("应用保存成功！");
-      // 清除缓存
-      sessionStorage.removeItem(STORAGE_KEY);
-      // 跳转到应用详情页
-      setTimeout(() => {
-        window.location.href = `/app/detail/${res.data.data}`;
-      }, 1500);
-    } else {
-      Message.error("保存失败：" + (res.data.message || "未知错误"));
-    }
+    if (res.data.code !== 0 || !res.data.data)
+      throw new Error(res.data.message || "保存失败");
+    sessionStorage.removeItem(STORAGE_KEY);
+    Message.success("应用和评分规则已保存，等待审核");
+    await router.push("/app/detail/" + res.data.data);
   } catch (error: any) {
-    console.error("保存失败:", error);
-    Message.error("保存失败，请检查网络连接");
-  }
-};
-
-/**
- * 结束会话
- */
-const handleEndSession = async () => {
-  if (!sessionId.value) {
-    Message.warning("会话已结束或不存在");
-    resetPage();
-    return;
-  }
-
-  try {
-    const res = await deleteSessionUsingPost(sessionId.value);
-    if (res.data.code === 0) {
-      Message.success("会话已结束");
-    } else {
-      Message.warning("会话已结束");
-    }
-  } catch (error) {
-    // 即使请求失败，也视为会话已结束
-    console.log("结束会话请求失败，但可能已结束");
+    Message.error(error.message || "保存失败");
   } finally {
-    resetPage();
+    saving.value = false;
   }
 };
-
-/**
- * 重置页面状态
- */
-const resetPage = () => {
-  sessionId.value = "";
-  questions.value = [];
-  messages.value = [];
-  hasUploaded.value = false;
-  uploadForm.value = { appName: "", appDesc: "" };
-  sessionStorage.removeItem(STORAGE_KEY);
+const handleEndSession = async () => {
+  if (loading.value || uploading.value || saving.value) return;
+  try {
+    if (sessionId.value) {
+      const res = await deleteSessionUsingPost(sessionId.value);
+      if (res.data.code !== 0 && res.data.code !== 40400)
+        throw new Error(res.data.message || "结束会话失败");
+    }
+    sessionId.value = "";
+    questions.value = [];
+    messages.value = [];
+    hasUploaded.value = false;
+    currentModifyIndex = null;
+    inputMessage.value = "";
+    sessionStorage.removeItem(STORAGE_KEY);
+    await createSession();
+    Message.success("已创建新会话");
+  } catch (error: any) {
+    Message.error(error.message || "创建会话失败");
+  }
 };
 </script>
 
 <style scoped>
 .ai-add-app-page {
-  height: 100%;
+  height: calc(100vh - 250px);
+  min-height: 600px;
   display: flex;
   flex-direction: column;
-  padding: 24px;
-  background: #f7f8fa;
+  padding: 0;
+  background: transparent;
 }
 
 .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .page-header h2 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--color-text-1);
+  margin: 6px 0 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ink-1);
 }
 
-.page-header h2 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--color-text-1);
+.page-header p {
+  margin: 6px 0 0;
+  color: var(--ink-3);
+  font-size: 13.5px;
 }
 
 .split-container {
   flex: 1;
   display: flex;
-  gap: 24px;
+  gap: 20px;
   min-height: 0;
 }
 
 .preview-section {
   flex: 3;
-  background: #fff;
-  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
 .chat-section {
   flex: 2;
-  background: #fff;
-  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
 }
 
 .section-header {
   padding: 16px 20px;
-  border-bottom: 1px solid var(--color-border-2);
-  font-weight: 600;
-  font-size: 16px;
+  border-bottom: 1px solid var(--line);
+  background: #fbfbfe;
+  font-weight: 700;
+  font-size: 15px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -696,13 +498,16 @@ const resetPage = () => {
 }
 
 .question-card {
-  margin-bottom: 16px;
-  border-radius: 8px;
-  transition: box-shadow 0.2s;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: #fbfbfe;
+  border: 1px solid var(--line);
+  transition: box-shadow 0.2s, border-color 0.2s;
 }
 
 .question-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border-color: var(--brand-200);
+  box-shadow: var(--shadow-sm);
 }
 
 .question-header {
@@ -801,16 +606,16 @@ const resetPage = () => {
   align-items: center;
   justify-content: center;
   padding: 32px;
-  border: 2px dashed var(--color-border-2);
-  border-radius: 8px;
-  background: var(--color-fill-1);
+  border: 2px dashed var(--brand-200);
+  border-radius: var(--radius-md);
+  background: var(--brand-50);
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .upload-area:hover {
-  border-color: var(--color-primary);
-  background: var(--color-primary-light-1);
+  border-color: var(--brand-400);
+  background: var(--brand-100);
 }
 
 .upload-area span {
@@ -864,6 +669,8 @@ const resetPage = () => {
 }
 
 .message-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   padding: 12px 16px;
   border-radius: 12px;
   font-size: 14px;
@@ -897,8 +704,9 @@ const resetPage = () => {
 }
 
 .app-info-card {
-  background: linear-gradient(135deg, var(--color-primary-light-2) 0%, var(--color-primary-light-1) 100%);
-  border-radius: 8px;
+  background: linear-gradient(135deg, var(--brand-50) 0%, #edfaf7 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   padding: 16px;
   margin-bottom: 16px;
 }

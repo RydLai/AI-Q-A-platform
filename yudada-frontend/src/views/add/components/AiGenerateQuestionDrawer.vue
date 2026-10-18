@@ -20,7 +20,7 @@
         </a-form-item>
         <a-form-item field="questionNumber" label="题目数量">
           <a-input-number
-            min="0"
+            min="1"
             max="20"
             v-model="form.questionNumber"
             placeholder="请输入题目数量"
@@ -49,7 +49,7 @@
               style="width: 120px"
               @click="handleSSESubmit"
             >
-              {{ sseSubmitting ? "生成中" : "实时生成" }}
+              {{ sseSubmitting ? "生成中" : "生成后逐题推送" }}
             </a-button>
           </a-space>
         </a-form-item>
@@ -59,8 +59,9 @@
 </template>
 
 <script setup lang="ts">
-import { defineProps, reactive, ref, withDefaults } from "vue";
+import { onBeforeUnmount, defineProps, reactive, ref, withDefaults } from "vue";
 import API from "@/api";
+import myAxios from "@/request";
 import { aiGenerateQuestionUsingPost } from "@/api/questionController";
 import message from "@arco-design/web-vue/es/message";
 
@@ -101,61 +102,62 @@ const handleCancel = () => {
  * 提交
  */
 const handleSubmit = async () => {
-  if (!props.appId) {
-    return;
-  }
+  if (!props.appId || submitting.value || sseSubmitting.value) return;
   submitting.value = true;
-  const res = await aiGenerateQuestionUsingPost({
-    appId: props.appId as any,
-    ...form,
-  });
-  if (res.data.code === 0 && res.data.data.length > 0) {
-    if (props.onSuccess) {
-      props.onSuccess(res.data.data);
-    } else {
-      message.success("生成题目成功");
-    }
-    // 关闭抽屉
+  try {
+    const res = await aiGenerateQuestionUsingPost({
+      appId: props.appId as any,
+      ...form,
+    });
+    if (res.data.code !== 0 || !res.data.data?.length)
+      throw new Error(res.data.message || "未生成题目");
+    props.onSuccess?.(res.data.data);
     handleCancel();
-  } else {
-    message.error("操作失败，" + res.data.message);
+  } catch (error: any) {
+    message.error(error.message || "生成失败，请重试");
+  } finally {
+    submitting.value = false;
   }
-  submitting.value = false;
 };
-
-/**
- * 提交（实时生成）
- */
-const handleSSESubmit = async () => {
-  if (!props.appId) {
-    return;
-  }
+let stream: EventSource | undefined;
+onBeforeUnmount(() => stream?.close());
+const handleSSESubmit = () => {
+  if (!props.appId || submitting.value || sseSubmitting.value) return;
   sseSubmitting.value = true;
-  // 创建 SSE 请求
-  const eventSource = new EventSource(
-    "http://localhost:8101/api/question/ai_generate/sse" +
-      `?appId=${props.appId}&optionNumber=${form.optionNumber}&questionNumber=${form.questionNumber}`
+  const params = new URLSearchParams({
+    appId: props.appId,
+    optionNumber: String(form.optionNumber),
+    questionNumber: String(form.questionNumber),
+  });
+  stream = new EventSource(
+    (myAxios.defaults.baseURL || "") +
+      "/api/question/ai_generate/sse?" +
+      params,
+    { withCredentials: true }
   );
   let first = true;
-  // 接收消息
-  eventSource.onmessage = function (event) {
-    if (first) {
-      props.onSSEStart?.(event);
-      handleCancel();
-      first = !first;
-    }
-    props.onSSESuccess?.(JSON.parse(event.data));
+  const close = (event: Event) => {
+    stream?.close();
+    sseSubmitting.value = false;
+    props.onSSEClose?.(event);
   };
-  // 报错或连接关闭时触发
-  eventSource.onerror = function (event) {
-    if (event.eventPhase === EventSource.CLOSED) {
-      console.log("关闭连接");
-      props.onSSEClose?.(event);
-      eventSource.close();
-    } else {
-      eventSource.close();
+  stream.onmessage = (event) => {
+    try {
+      if (first) {
+        props.onSSEStart?.(event);
+        handleCancel();
+        first = false;
+      }
+      props.onSSESuccess?.(JSON.parse(event.data));
+    } catch {
+      message.error("题目数据格式错误");
+      close(event);
     }
   };
-  sseSubmitting.value = false;
+  stream.addEventListener("done", close);
+  stream.onerror = (event) => {
+    message.error("生成连接中断，请检查登录状态后重试");
+    close(event);
+  };
 };
 </script>

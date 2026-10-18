@@ -15,6 +15,7 @@ const checkAccess = (
   if (needAccess === ACCESS_ENUM.NOT_LOGIN) {
     return true;
   }
+  if (loginUserAccess === "ban") return false;
   // 如果用户要登录才能访问
   if (needAccess === ACCESS_ENUM.USER) {
     if (loginUserAccess === ACCESS_ENUM.NOT_LOGIN) {

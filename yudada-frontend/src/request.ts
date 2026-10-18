@@ -2,8 +2,8 @@ import axios from "axios";
 import { Message } from "@arco-design/web-vue";
 
 const myAxios = axios.create({
-  baseURL: "http://localhost:8101",
-  timeout: 60000,
+  baseURL: process.env.VUE_APP_API_BASE_URL || "http://localhost:8101",
+  timeout: 120000,
   withCredentials: true,
 });
 // 添加请求拦截器
@@ -28,11 +28,15 @@ myAxios.interceptors.response.use(
     if (data.code === 40100) {
       // 不是获取用户信息的请求，并且用户目前不在登录界面，跳转到登录界面
       if (
-        !response.request.responseURL.includes("user/get/login") &&
+        !response.config.url?.includes("user/get/login") &&
         !window.location.pathname.includes("user/login")
       ) {
         Message.warning("请先登录");
-        window.location.href = `/user/login?redirect=${window.location.href}`;
+        window.location.href = `/user/login?redirect=${encodeURIComponent(
+          window.location.pathname +
+            window.location.search +
+            window.location.hash
+        )}`;
       }
     }
     return response;
