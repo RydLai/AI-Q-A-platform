@@ -22,9 +22,10 @@ public class QuestionContentDTO {
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     public static class Option {
         private String result;
-        private int score;
+        private Integer score;
         private String value;
         private String key;
     }

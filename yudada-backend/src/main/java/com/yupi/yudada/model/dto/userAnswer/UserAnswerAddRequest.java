@@ -20,6 +20,9 @@ public class UserAnswerAddRequest implements Serializable {
      */
     private Long appId;
 
+    /** 客户端生成的幂等提交编号 */
+    private Long id;
+
     /**
      * 用户答案（JSON 数组）
      */

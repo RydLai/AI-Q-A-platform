@@ -61,6 +61,18 @@ public class ScoringResultServiceImpl extends ServiceImpl<ScoringResultMapper, S
             ThrowUtils.throwIf(StringUtils.isBlank(resultName), ErrorCode.PARAMS_ERROR,"结果名称不能为空");
             ThrowUtils.throwIf(appId == null || appId <= 0, ErrorCode.PARAMS_ERROR,"appId非法");
         }
+        if (appId != null) {
+            App app = appService.getById(appId);
+            ThrowUtils.throwIf(app == null, ErrorCode.PARAMS_ERROR, "应用不存在");
+            if (Integer.valueOf(0).equals(app.getAppType())) {
+                ThrowUtils.throwIf(scoringResult.getResultScoreRange() == null || scoringResult.getResultScoreRange() < 0,
+                        ErrorCode.PARAMS_ERROR, "得分类评分规则须设置非负门槛");
+            } else {
+                java.util.List<String> props = cn.hutool.json.JSONUtil.toList(scoringResult.getResultProp(), String.class);
+                ThrowUtils.throwIf(props == null || props.isEmpty() || props.stream().anyMatch(org.apache.commons.lang3.StringUtils::isBlank),
+                        ErrorCode.PARAMS_ERROR, "测评结果须设置属性");
+            }
+        }
         // 修改数据时，有参数则校验
         // 补充校验规则
         if (StringUtils.isNotBlank(resultName)) {
@@ -119,7 +131,7 @@ public class ScoringResultServiceImpl extends ServiceImpl<ScoringResultMapper, S
         queryWrapper.eq(StringUtils.isNotBlank(resultPicture), "resultPicture", resultPicture);
         // 排序规则
         queryWrapper.orderBy(SqlUtils.validSortField(sortField),
-                sortOrder.equals(CommonConstant.SORT_ORDER_ASC),
+                CommonConstant.SORT_ORDER_ASC.equals(sortOrder),
                 sortField);
         return queryWrapper;
     }

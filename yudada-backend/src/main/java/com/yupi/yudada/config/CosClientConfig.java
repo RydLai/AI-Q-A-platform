@@ -42,7 +42,10 @@ public class CosClientConfig {
     private String bucket;
 
     @Bean
+    @org.springframework.context.annotation.Lazy
     public COSClient cosClient() {
+        if (org.apache.commons.lang3.StringUtils.isAnyBlank(accessKey,secretKey,bucket))
+            throw new com.yupi.yudada.exception.BusinessException(com.yupi.yudada.common.ErrorCode.OPERATION_ERROR,"请配置 COS 凭据和存储桶后上传图片");
         // 初始化用户身份信息(secretId, secretKey)
         COSCredentials cred = new BasicCOSCredentials(accessKey, secretKey);
         // 设置bucket的区域, COS地域的简称请参照 https://www.qcloud.com/document/product/436/6224

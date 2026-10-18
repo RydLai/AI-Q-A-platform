@@ -1,142 +1,137 @@
-
-# 公共配置文件
-# @author <a href="https://github.com/liyupi">程序员鱼皮</a>
-# @from <a href="https://yupi.icu">编程导航知识星球</a>
-
 spring:
-  h2:
-    console:
-      enabled: false  # 禁用 H2 控制台，防止它报错
   application:
-    name: yudada-backend-backend
-  # 默认 dev 环境
-  profiles:
-    active: dev
-  # 支持 swagger3
+    name: AI 智能答题应用平台
   mvc:
     pathmatch:
       matching-strategy: ant_path_matcher
-  # session 配置
   session:
-    # todo 取消注释开启分布式 session（须先配置 Redis）
-    # store-type: redis
-    # 30 天过期
     timeout: 2592000
-  # 数据库配置
-  # todo 需替换配置
-#  datasource:
-#    driver-class-name: com.mysql.cj.jdbc.Driver
-#    url: jdbc:mysql://182.92.60.12:3306/yudada
-#    username: root
-#    password: 123456
-    # 分库分表配置
   shardingsphere:
-    #数据源配置
     datasource:
-      # 多数据源以逗号隔开即可
       names: yudada
       yudada:
         type: com.zaxxer.hikari.HikariDataSource
         driver-class-name: com.mysql.cj.jdbc.Driver
-        jdbc-url: jdbc:mysql://182.92.60.12:3306/yudada?serverTimezone=Asia/Shanghai&useSSL=false&characterEncoding=utf-8&allowPublicKeyRetrieval=true
-        username: root
-        password: 123456
-    # 规则配置
+        jdbc-url: 'jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:yudada}?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai'
+        username: '${DB_USER:yudada_app}'
+        password: '${DB_PASSWORD:}'
     rules:
       sharding:
-        # 分片算法配置
         sharding-algorithms:
-          # 自定义分片规则名
           answer-table-inline:
-            ## inline 类型是简单的配置文件里面就能写的类型，其他还有自定义类等等
             type: INLINE
             props:
-              algorithm-expression: user_answer_$->{appId % 2}
+              algorithm-expression: 'user_answer_$->{appId % 2}'
         tables:
           user_answer:
-            actual-data-nodes: yudada.user_answer_$->{0..1}
-            # 分表策略
+            actual-data-nodes: 'yudada.user_answer_$->{0..1}'
             table-strategy:
               standard:
                 sharding-column: appId
                 sharding-algorithm-name: answer-table-inline
-        # 默认数据源（未配置分片规则的表使用默认数据源）
         default-data-source-name: yudada
-
-  # Redis 配置
-  # todo 需替换配置，然后取消注释
   redis:
     database: 1
-    host: 182.92.60.12
-    port: 6379
+    host: '${REDIS_HOST:127.0.0.1}'
+    port: '${REDIS_PORT:6379}'
     timeout: 5000
-    password: 123456
-  # Elasticsearch 配置
+    password: '${REDIS_PASSWORD:}'
   elasticsearch:
-    uris: 182.92.60.12:9200  # 没写协议头
-    username: # 如果没设密码留空
-    password:  # 如果没设密码留空
-  # 文件上传
+    uris: '${ES_URI:http://127.0.0.1:9200}'
+    username: '${ES_USERNAME:}'
+    password: '${ES_PASSWORD:}'
   servlet:
     multipart:
-      # 大小限制
       max-file-size: 10MB
+      max-request-size: 12MB
+  config:
+    import:
+      - 'optional:file:${YUDADA_LOCAL_CONFIG:./.local/application-secrets.yml}'
+      - 'optional:file:${YUDADA_AI_CONFIG:./.local/application-ai.yml}'
+      - 'optional:file:${YUDADA_DEEPSEEK_CONFIG:./.local/application-deepseek.yml}'
 server:
-  address: 0.0.0.0
+  address: '${SERVER_ADDRESS:127.0.0.1}'
   port: 8101
   servlet:
     context-path: /api
-    # cookie 30 天过期
     session:
       cookie:
         max-age: 2592000
+        http-only: true
+        same-site: lax
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: false
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
   global-config:
     db-config:
-      logic-delete-field: isDelete # 全局逻辑删除的实体字段名
-      logic-delete-value: 1 # 逻辑已删除值（默认为 1）
-      logic-not-delete-value: 0 # 逻辑未删除值（默认为 0）
-
-# 对象存储
-# todo 需替换配置
+      logic-delete-field: isDelete
+      logic-delete-value: 1
+      logic-not-delete-value: 0
 cos:
   client:
-    accessKey: xxx
-    secretKey: xxx
-    region: xxx
-    bucket: xxx
-# 接口文档配置
+    accessKey: '${COS_ACCESS_KEY:}'
+    secretKey: '${COS_SECRET_KEY:}'
+    region: '${COS_REGION:ap-shanghai}'
+    bucket: '${COS_BUCKET:}'
 knife4j:
   enable: true
   openapi:
-    title: "接口文档"
-    version: 1.0
+    title: AI 智能答题应用平台 API 文档
+    version: 1
     group:
       default:
         api-rule: package
         api-rule-resources:
           - com.yupi.yudada.controller
-# AI 配置
-ai:
-  apiKey: 16653b0cb79a4179ad5880ca6b0b25a9.jInPWLRtjQ2Z46aQ #质谱ai
-rocketmq:
-  # 关键：必须填你的阿里云公网IP（或者内网IP，如果是在服务器上跑）
-  name-server: 182.92.60.12:9876
-  consumer:
-    group: es-sync-group-v2 # 消费者组名，对应你代码里的 consumerGroup
-    # 这一行通常用来设置超时时间，防止网络慢导致超时
-    push-consumer-max-timeout-millis: 3000
-# Canal 直连配置
+search:
+  alias: '${SEARCH_ALIAS:site_app_search}'
+  cursor-secret: '${SEARCH_CURSOR_SECRET:}'
+  sync:
+    enabled: '${SEARCH_SYNC_ENABLED:true}'
 canal:
-  host: 182.92.60.12  # 你的阿里云公网 IP（如果在服务器跑填内网IP，本地跑填公网IP）
-  port: 11111         # Canal 默认 TCP 端口
+  enabled: '${CANAL_ENABLED:true}'
+  host: '${CANAL_HOST:127.0.0.1}'
+  port: '${CANAL_PORT:11111}'
+  destination: '${CANAL_DESTINATION:example}'
+  username: '${CANAL_USERNAME:}'
+  password: '${CANAL_PASSWORD:}'
 knowledge:
+  enabled: '${KNOWLEDGE_ENABLED:false}'
   qwen:
-    api-key: sk-ad540a6a93cc470e9602d6a9e46fa11a # 建议后续去阿里云重新生成并替换
+    api-key: '${QWEN_API_KEY:}'
   milvus:
-    uri: https://in03-f2505f5568c8176.serverless.ali-cn-hangzhou.cloud.zilliz.com.cn
-    token: b51997bba958e9dea87e9ce9eb5cdd598e6fed12a046c178d0960ebccf99f536bb3fce4647db3e909a4bd42869a8a800fe52e4c7
-    collection-name: yudada_kb_v2025 # 集合名称
+    uri: '${MILVUS_URI:}'
+    token: '${MILVUS_TOKEN:}'
+    collection-name: '${MILVUS_COLLECTION:knowledge_base}'
+  chunking:
+    size: '${RAG_CHUNK_SIZE:400}'
+    overlap: '${RAG_CHUNK_OVERLAP:50}'
+  retrieval:
+    candidate-k: '${RAG_CANDIDATE_K:20}'
+    top-k: '${RAG_TOP_K:3}'
+    min-score: '${RAG_MIN_SCORE:0.65}'
+    max-context-chars: '${RAG_MAX_CONTEXT_CHARS:6000}'
+  rerank:
+    enabled: '${RAG_RERANK_ENABLED:true}'
+    model: '${RAG_RERANK_MODEL:qwen3-rerank}'
+    url: '${RAG_RERANK_URL:https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank}'
+  generation:
+    temperature: '${RAG_TEMPERATURE:0.0}'
+    format: '${RAG_JSON_FORMAT:json_schema}'
+ai:
+  chat:
+    api-key: '${DEEPSEEK_API_KEY:}'
+    model: '${DEEPSEEK_MODEL:deepseek-flash}'
+    base-url: '${DEEPSEEK_BASE_URL:https://api.deepseek.com}'
+    max-output-tokens: '${DEEPSEEK_MAX_OUTPUT_TOKENS:6000}'
+  limit:
+    per-minute: '${AI_LIMIT_PER_MINUTE:10}'
+    per-day: '${AI_LIMIT_PER_DAY:200}'
+app:
+  cors:
+    origins: '${CORS_ORIGINS:http://localhost:8080,http://127.0.0.1:8080}'
+hotspot:
+  paid-enabled: '${HOTSPOT_PAID_ENABLED:true}'
+  daily-calls: '${HOTSPOT_DAILY_CALLS:20}'
+  daily-reserved-tokens: '${HOTSPOT_DAILY_TOKENS:200000}'

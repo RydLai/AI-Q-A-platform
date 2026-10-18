@@ -1,49 +1,28 @@
 package com.yupi.yudada.config;
 
 import com.yupi.yudada.service.AiExamGenerator;
-import dev.langchain4j.memory.chat.MessageWindowChatMemory;
+import com.yupi.yudada.service.DeepSeekClient;
 import dev.langchain4j.model.chat.ChatLanguageModel;
-import dev.langchain4j.model.dashscope.QwenChatModel;
 import dev.langchain4j.service.AiServices;
-import lombok.Data;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import com.github.benmanes.caffeine.cache.*;
+import javax.annotation.Resource;
+import org.springframework.context.annotation.*;
 
 @Configuration
-@ConfigurationProperties(prefix = "ai")
-@Data
 public class AIConfig {
+    @Resource private DeepSeekClient client;
+    private final Cache<Double, ChatLanguageModel> models = Caffeine.newBuilder().maximumSize(16).build();
 
-    /**
-     * 通义千问的 API Key (对应配置项 knowledge.qwen.api-key)
-     */
-    @Value("${knowledge.qwen.api-key}")
-    private String qwenApiKey;
-
-    /**
-     * 通义千问 ChatModel (供 LangChain4j 使用)
-     */
-    @Bean
-    public ChatLanguageModel qwenChatModel() {
-        return QwenChatModel.builder()
-                .apiKey(qwenApiKey)
-                .modelName("qwen-plus")
-                .temperature(0.7f)
-                .topP(0.8)
-                .enableSearch(true)
-                .build();
+    public ChatLanguageModel model(double temperature) {
+        if (!Double.isFinite(temperature) || temperature < 0 || temperature > 1) throw new IllegalArgumentException("temperature 须为 0 至 1");
+        return models.get(temperature, value -> messages -> client.chat(messages,value));
     }
+    public void requireConfigured(){client.requireConfigured();}
 
-    /**
-     * AI 出题服务 (LangChain4j 核心魔法)
-     */
-    @Bean
-    public AiExamGenerator aiExamGenerator(ChatLanguageModel qwenChatModel) {
-        return AiServices.builder(AiExamGenerator.class)
-                .chatLanguageModel(qwenChatModel)
-                .chatMemory(MessageWindowChatMemory.withMaxMessages(20))
-                .build();
+    @Bean public ChatLanguageModel chatLanguageModel() { return messages -> model(0.7).generate(messages); }
+
+    @Bean public AiExamGenerator aiExamGenerator(ChatLanguageModel chatLanguageModel) {
+        // 生成和修改均已带上完整输入，不保留跨请求对话记忆。
+        return AiServices.builder(AiExamGenerator.class).chatLanguageModel(chatLanguageModel).build();
     }
 }

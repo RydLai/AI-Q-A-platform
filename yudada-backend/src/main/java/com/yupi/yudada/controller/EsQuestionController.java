@@ -28,6 +28,16 @@ public class EsQuestionController {
 
     @Resource
     private EsQuestionService esQuestionService;
+    @Resource private com.yupi.yudada.service.AppAccessService appAccess;
+    @Resource private com.yupi.yudada.service.AppService apps;
+    @Resource private com.yupi.yudada.service.QuestionIndexService index;
+    @Resource private com.yupi.yudada.job.CanalClient canal;
+    @PostMapping("/rebuild")
+    @com.yupi.yudada.annotation.AuthCheck(mustRole = "admin")
+    public BaseResponse<Long> rebuild() { return ResultUtils.success(index.rebuild()); }
+    @org.springframework.web.bind.annotation.GetMapping("/sync/status")
+    @com.yupi.yudada.annotation.AuthCheck(mustRole = "admin")
+    public BaseResponse<java.util.Map<String,Object>> status() {return ResultUtils.success(canal.status());}
 
     @PostMapping("/search/page")
     public BaseResponse<Page<QuestionEsDTO>> searchQuestionEs(@RequestBody QuestionQueryRequest questionQueryRequest, HttpServletRequest request) {
@@ -37,10 +47,18 @@ public class EsQuestionController {
 
         // 限制爬虫/防刷 (限制单次查询数量)
         // 如果 pageSize 过大，不仅拖慢 ES，也会导致带宽压力
-        ThrowUtils.throwIf(questionQueryRequest.getPageSize() > 20, ErrorCode.PARAMS_ERROR, "单次查询数量过多");
+        ThrowUtils.throwIf(questionQueryRequest.getPageSize() < 1 || questionQueryRequest.getPageSize() > 20 || questionQueryRequest.getCurrent() < 1 || (long)questionQueryRequest.getCurrent()*questionQueryRequest.getPageSize()>10000, ErrorCode.PARAMS_ERROR, "单次查询数量过多");
 
         // 调用 ES 服务进行搜索
-        Page<QuestionEsDTO> questionPage = esQuestionService.searchFromEs(questionQueryRequest);
+        java.util.List<Long> allowed;
+        if (questionQueryRequest.getAppId()!=null) {
+            appAccess.requireRead(questionQueryRequest.getAppId(),request);
+            allowed=java.util.Collections.singletonList(questionQueryRequest.getAppId());
+        } else {
+            allowed=apps.lambdaQuery().eq(com.yupi.yudada.model.entity.App::getReviewStatus,1).list().stream()
+                .map(com.yupi.yudada.model.entity.App::getId).collect(java.util.stream.Collectors.toList());
+        }
+        Page<QuestionEsDTO> questionPage = allowed.isEmpty() ? new Page<>(questionQueryRequest.getCurrent(),questionQueryRequest.getPageSize()) : esQuestionService.searchFromEs(questionQueryRequest,allowed);
 
         return ResultUtils.success(questionPage);
     }

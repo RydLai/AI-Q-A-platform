@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import javax.annotation.Resource;
 
 @SpringBootTest
+@org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named="RUN_EXTERNAL_TESTS", matches="true")
 public class UserAnswerShardingTest {
 
     @Resource

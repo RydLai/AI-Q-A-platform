@@ -20,6 +20,6 @@ public class SqlUtils {
         if (StringUtils.isBlank(sortField)) {
             return false;
         }
-        return !StringUtils.containsAny(sortField, "=", "(", ")", " ");
+        return sortField.matches("[A-Za-z][A-Za-z0-9_]*");
     }
 }

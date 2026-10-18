@@ -37,6 +37,7 @@ public class AppController {
 
     @Resource
     private AppService appService;
+    @Resource private com.yupi.yudada.service.AppAccessService access;
 
     @Resource
     private UserService userService;
@@ -137,6 +138,7 @@ public class AppController {
         App app = appService.getById(id);
         ThrowUtils.throwIf(app == null, ErrorCode.NOT_FOUND_ERROR);
         // 获取封装类
+        access.requireRead(id, request);
         return ResultUtils.success(appService.getAppVO(app, request));
     }
 
@@ -149,6 +151,7 @@ public class AppController {
     @PostMapping("/list/page")
     @AuthCheck(mustRole = UserConstant.ADMIN_ROLE)
     public BaseResponse<Page<App>> listAppByPage(@RequestBody AppQueryRequest appQueryRequest) {
+        ThrowUtils.throwIf(appQueryRequest==null || appQueryRequest.getCurrent()<1 || appQueryRequest.getPageSize()<1 || appQueryRequest.getPageSize()>20,ErrorCode.PARAMS_ERROR);
         long current = appQueryRequest.getCurrent();
         long size = appQueryRequest.getPageSize();
         // 查询数据库
@@ -167,10 +170,12 @@ public class AppController {
     @PostMapping("/list/page/vo")
     public BaseResponse<Page<AppVO>> listAppVOByPage(@RequestBody AppQueryRequest appQueryRequest,
                                                                HttpServletRequest request) {
+        ThrowUtils.throwIf(appQueryRequest == null, ErrorCode.PARAMS_ERROR);
+        appQueryRequest.setReviewStatus(ReviewStatusEnum.PASS.getValue());
         long current = appQueryRequest.getCurrent();
         long size = appQueryRequest.getPageSize();
         // 限制爬虫
-        ThrowUtils.throwIf(size > 20, ErrorCode.PARAMS_ERROR);
+        ThrowUtils.throwIf(size < 1 || size > 20 || current < 1, ErrorCode.PARAMS_ERROR);
         // 查询数据库
         Page<App> appPage = appService.page(new Page<>(current, size),
                 appService.getQueryWrapper(appQueryRequest));
@@ -195,7 +200,7 @@ public class AppController {
         long current = appQueryRequest.getCurrent();
         long size = appQueryRequest.getPageSize();
         // 限制爬虫
-        ThrowUtils.throwIf(size > 20, ErrorCode.PARAMS_ERROR);
+        ThrowUtils.throwIf(size < 1 || size > 20 || current < 1, ErrorCode.PARAMS_ERROR);
         // 查询数据库
         Page<App> appPage = appService.page(new Page<>(current, size),
                 appService.getQueryWrapper(appQueryRequest));

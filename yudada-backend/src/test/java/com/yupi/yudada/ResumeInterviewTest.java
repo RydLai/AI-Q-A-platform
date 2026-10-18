@@ -13,6 +13,7 @@ import dev.langchain4j.store.embedding.EmbeddingStore;
 import dev.langchain4j.store.embedding.milvus.MilvusEmbeddingStore;
 import org.junit.jupiter.api.Test;
 
+@org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named="RUN_EXTERNAL_TESTS", matches="true")
 public class ResumeInterviewTest {
 
     // 定义一个 AI 服务接口，LangChain4j 会自动实现它
@@ -26,7 +27,7 @@ public class ResumeInterviewTest {
 
         // A. 聊天模型 (用于生成问题)
         // 建议使用 qwen-plus 或 qwen-max，效果比 turbo 好很多
-        String apiKey = "sk-ad540a6a93cc470e9602d6a9e46fa11a";
+        String apiKey = System.getenv("QWEN_API_KEY");
         ChatLanguageModel chatModel = QwenChatModel.builder()
                 .apiKey(apiKey)
                 .modelName("qwen-plus")
@@ -38,7 +39,7 @@ public class ResumeInterviewTest {
                 .modelName("text-embedding-v3") // 必须是 v3 (1024维度)
                 .build();
         String zillizUri = "https://in03-f2505f5568c8176.serverless.ali-cn-hangzhou.cloud.zilliz.com.cn";
-        String zillizToken = "b51997bba958e9dea87e9ce9eb5cdd598e6fed12a046c178d0960ebccf99f536bb3fce4647db3e909a4bd42869a8a800fe52e4c7";
+        String zillizToken = System.getenv("MILVUS_TOKEN");
 
         // C. 向量数据库 (数据源)
         EmbeddingStore<TextSegment> embeddingStore = MilvusEmbeddingStore.builder()

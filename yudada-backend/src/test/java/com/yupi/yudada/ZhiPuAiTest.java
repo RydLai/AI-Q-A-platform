@@ -14,12 +14,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 //@SpringBootTest
+@org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named="RUN_EXTERNAL_TESTS", matches="true")
 public class ZhiPuAiTest {
     @Resource
     private ClientV4 client;
 //    @Test
     public void test() {
-//        ClientV4 client = new ClientV4.Builder("26004786492749ef8c942f9a97a7ea7d.5uFWoWFIKwrNfyju").build();
+//        ClientV4 client = new ClientV4.Builder(System.getenv("ZHIPU_API_KEY")).build();
         List<ChatMessage> messages = new ArrayList<>();
         ChatMessage chatMessage = new ChatMessage(ChatMessageRole.USER.value(), "作为一名营销专家，请为智谱开放平台创作一个吸引人的slogan");
         messages.add(chatMessage);

@@ -49,293 +49,96 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@RestController
-@RequestMapping("/exam")
-@Slf4j
+@RestController @RequestMapping("/exam") @Slf4j
 public class ExamController {
-
-    /**
-     * Redis Key 前缀
-     */
-    private static final String EXAM_SESSION_KEY_PREFIX = "exam:session:";
-
-    /**
-     * Redis 缓存过期时间（30分钟）
-     */
-    private static final long SESSION_EXPIRE_MINUTES = 30;
-
-    @Resource
-    private AiExamGenerator aiExamGenerator;
-
-    @Resource
-    private StringRedisTemplate stringRedisTemplate;
-
-    @Resource
-    private UserService userService;
-
-    @Resource
-    private AppService appService;
-
-    @Resource
-    private QuestionService questionService;
-
+    @Resource private AiExamGenerator aiExamGenerator;
+    @Resource private UserService userService;
+    @Resource private AppService appService;
+    @Resource private com.yupi.yudada.service.ExamDraftService drafts;
+    @Resource private com.yupi.yudada.service.ExamPersistenceService persistence;
+    @Resource private com.yupi.yudada.service.ResourceLockService locks;
+    @Resource private com.yupi.yudada.service.AiRequestLimiter limiter;
     private final Gson gson = new Gson();
 
-    /**
-     * 创建考试 Session，返回 sessionId
-     *
-     * @return sessionId
-     */
     @PostMapping("/session/create")
-    public BaseResponse<String> createSession() {
-        String sessionId = IdUtil.fastSimpleUUID();
-        log.info("创建考试 Session: {}", sessionId);
-        return ResultUtils.success(sessionId);
+    public BaseResponse<String> createSession(HttpServletRequest request) {
+        return ResultUtils.success(drafts.create(userService.getLoginUser(request).getId()));
     }
-
-    /**
-     * 上传 PDF 生成试卷（带 Session 记忆）
-     *
-     * @param file      PDF 文件
-     * @param sessionId 会话 ID（必须传递）
-     * @param appName   应用名称
-     * @param appDesc   应用描述
-     * @return 题目列表
-     */
     @PostMapping("/generate")
     public BaseResponse<List<QuestionContentDTO>> generateExam(
-            @RequestParam("file") MultipartFile file,
-            @RequestParam("sessionId") String sessionId,
+            @RequestParam("file") MultipartFile file, @RequestParam("sessionId") String sessionId,
             @RequestParam(value = "appName", required = false) String appName,
-            @RequestParam(value = "appDesc", required = false) String appDesc) {
-        // 1. 校验 sessionId
-        if (sessionId == null || sessionId.isEmpty()) {
-            throw new BusinessException(ErrorCode.PARAMS_ERROR, "sessionId 不能为空");
-        }
-
-        String sessionKey = EXAM_SESSION_KEY_PREFIX + sessionId;
-
-        // 2. 检查是否已有缓存结果
-        String cachedResult = stringRedisTemplate.opsForValue().get(sessionKey);
-        if (cachedResult != null) {
-            log.info("从 Redis 获取缓存的考试结果, sessionId: {}", sessionId);
-            List<QuestionContentDTO> cachedQuestions = parseCachedResult(cachedResult);
-            if (cachedQuestions != null && !cachedQuestions.isEmpty()) {
-                return ResultUtils.success(cachedQuestions);
-            }
-        }
-
-        // 3. 生成新试卷（传入 appName 和 appDesc）
-        List<QuestionContentDTO> questions = doGenerateExam(file, appName, appDesc);
-
-        // 4. 缓存到 Redis
-        String questionsJson = gson.toJson(questions);
-        stringRedisTemplate.opsForValue().set(sessionKey, questionsJson, SESSION_EXPIRE_MINUTES, TimeUnit.MINUTES);
-        log.info("考试结果已缓存到 Redis, sessionId: {}, 过期时间: {} 分钟", sessionId, SESSION_EXPIRE_MINUTES);
-
-        return ResultUtils.success(questions);
+            @RequestParam(value = "appDesc", required = false) String appDesc, HttpServletRequest request) {
+        Long userId = userService.getLoginUser(request).getId();
+        return locks.withLock(drafts.key(userId, sessionId), () -> {
+            com.yupi.yudada.service.ExamDraftService.Draft draft = editable(userId, sessionId);
+            if (!draft.getQuestions().isEmpty()) return ResultUtils.success(draft.getQuestions());
+            validateFile(file); limiter.acquire(userId);
+            List<QuestionContentDTO> questions = doGenerateExam(file, appName, appDesc); validateExam(questions);
+            draft.setQuestions(questions); drafts.write(userId, sessionId, draft); return ResultUtils.success(questions);
+        });
     }
-
-    /**
-     * 获取缓存的考试结果
-     *
-     * @param sessionId 会话 ID
-     * @return 题目列表
-     */
     @GetMapping("/result")
-    public BaseResponse<List<QuestionContentDTO>> getExamResult(@RequestParam("sessionId") String sessionId) {
-        if (sessionId == null || sessionId.isEmpty()) {
-            throw new BusinessException(ErrorCode.PARAMS_ERROR, "sessionId 不能为空");
-        }
-
-        String sessionKey = EXAM_SESSION_KEY_PREFIX + sessionId;
-        String cachedResult = stringRedisTemplate.opsForValue().get(sessionKey);
-
-        if (cachedResult == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR, "考试结果不存在或已过期");
-        }
-
-        List<QuestionContentDTO> questions = parseCachedResult(cachedResult);
-        if (questions == null || questions.isEmpty()) {
-            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR, "考试结果为空或已过期");
-        }
-
-        return ResultUtils.success(questions);
+    public BaseResponse<List<QuestionContentDTO>> getExamResult(@RequestParam("sessionId") String sessionId, HttpServletRequest request) {
+        com.yupi.yudada.service.ExamDraftService.Draft draft = editable(userService.getLoginUser(request).getId(), sessionId);
+        ThrowUtils.throwIf(draft.getQuestions().isEmpty(), ErrorCode.NOT_FOUND_ERROR, "尚未生成题目");
+        return ResultUtils.success(draft.getQuestions());
     }
-
-    /**
-     * 删除考试 Session（清除缓存）
-     *
-     * @param sessionId 会话 ID
-     * @return 是否删除成功
-     */
     @PostMapping("/session/delete")
-    public BaseResponse<Boolean> deleteSession(@RequestParam("sessionId") String sessionId) {
-        if (sessionId == null || sessionId.isEmpty()) {
-            throw new BusinessException(ErrorCode.PARAMS_ERROR, "sessionId 不能为空");
-        }
-
-        String sessionKey = EXAM_SESSION_KEY_PREFIX + sessionId;
-        Boolean deleted = stringRedisTemplate.delete(sessionKey);
-        log.info("删除考试 Session: {}, 结果: {}", sessionId, deleted);
-        return ResultUtils.success(deleted != null && deleted);
+    public BaseResponse<Boolean> deleteSession(@RequestParam("sessionId") String sessionId, HttpServletRequest request) {
+        Long userId = userService.getLoginUser(request).getId();
+        return locks.withLock(drafts.key(userId, sessionId), () -> ResultUtils.success(drafts.delete(userId, sessionId)));
     }
-
-    /**
-     * 保存应用（从 Session 创建应用和题目）
-     *
-     * @param sessionId         会话 ID
-     * @param appName          应用名称
-     * @param appDesc          应用描述
-     * @param appType          应用类型（0-得分类，1-测评类）
-     * @param scoringStrategy  评分策略（0-自定义，1-AI）
-     * @param request          HTTP 请求
-     * @return 创建的应用 ID
-     */
     @PostMapping("/save")
-    public BaseResponse<Long> saveExam(
-            @RequestParam("sessionId") String sessionId,
-            @RequestParam(value = "appName", required = false) String appName,
-            @RequestParam(value = "appDesc", required = false) String appDesc,
+    public BaseResponse<Long> saveExam(@RequestParam("sessionId") String sessionId,
+            @RequestParam("appName") String appName, @RequestParam(value = "appDesc", required = false) String appDesc,
             @RequestParam(value = "appType", defaultValue = "0") Integer appType,
-            @RequestParam(value = "scoringStrategy", defaultValue = "0") Integer scoringStrategy,
-            HttpServletRequest request) {
-        // 1. 参数校验
-        if (sessionId == null || sessionId.isEmpty()) {
-            throw new BusinessException(ErrorCode.PARAMS_ERROR, "sessionId 不能为空");
-        }
-        if (appName == null || appName.isEmpty()) {
-            throw new BusinessException(ErrorCode.PARAMS_ERROR, "应用名称不能为空");
-        }
-
-        String sessionKey = EXAM_SESSION_KEY_PREFIX + sessionId;
-
-        // 2. 从 Redis 获取题目列表
-        String cachedResult = stringRedisTemplate.opsForValue().get(sessionKey);
-        if (cachedResult == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR, "考试结果不存在或已过期");
-        }
-
-        List<QuestionContentDTO> questions = parseCachedResult(cachedResult);
-        if (questions == null || questions.isEmpty()) {
-            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR, "考试结果为空");
-        }
-
-        // 3. 获取当前登录用户
-        User loginUser = userService.getLoginUser(request);
-
-        // 4. 创建应用
-        App app = new App();
-        app.setAppName(appName);
-        app.setAppDesc(appDesc);
-        app.setAppType(appType);
-        app.setScoringStrategy(scoringStrategy);
-        app.setUserId(loginUser.getId());
-        app.setReviewStatus(ReviewStatusEnum.REVIEWING.getValue());
-
-        boolean appResult = appService.save(app);
-        ThrowUtils.throwIf(!appResult, ErrorCode.OPERATION_ERROR, "创建应用失败");
-
-        Long appId = app.getId();
-        log.info("创建应用成功, appId: {}", appId);
-
-        // 5. 创建题目
-        Question question = new Question();
-        question.setAppId(appId);
-        question.setQuestionContent(gson.toJson(questions));
-        question.setUserId(loginUser.getId());
-
-        boolean questionResult = questionService.save(question);
-        ThrowUtils.throwIf(!questionResult, ErrorCode.OPERATION_ERROR, "创建题目失败");
-
-        log.info("创建题目成功, questionId: {}", question.getId());
-
-        // 6. 清除 Redis 缓存
-        stringRedisTemplate.delete(sessionKey);
-        log.info("已清除 Redis 缓存, sessionId: {}", sessionId);
-
-        return ResultUtils.success(appId);
+            @RequestParam(value = "scoringStrategy", defaultValue = "0") Integer scoringStrategy, HttpServletRequest request) {
+        User user = userService.getLoginUser(request);
+        return locks.withLock(drafts.key(user.getId(), sessionId), () -> {
+            com.yupi.yudada.service.ExamDraftService.Draft draft = drafts.read(user.getId(), sessionId);
+            validateExam(draft.getQuestions());
+            Long appId = persistence.save(draft, user, appName, appDesc, appType, scoringStrategy);
+            draft.setSaved(true); drafts.write(user.getId(), sessionId, draft); return ResultUtils.success(appId);
+        });
     }
-
-    /**
-     * 修改指定题目
-     *
-     * @param sessionId   会话 ID（定位缓存）
-     * @param index       题目序号（从 1 开始）
-     * @param userPrompt  修改要求
-     * @return 更新后的题目列表
-     */
     @PostMapping("/modify")
-    public BaseResponse<List<QuestionContentDTO>> modifyQuestion(
-            @RequestParam("sessionId") String sessionId,
-            @RequestParam("index") Integer index,
-            @RequestParam("userPrompt") String userPrompt) {
-        // 1. 参数校验
-        if (sessionId == null || sessionId.isEmpty()) {
-            throw new BusinessException(ErrorCode.PARAMS_ERROR, "sessionId 不能为空");
+    public BaseResponse<List<QuestionContentDTO>> modifyQuestion(@RequestParam("sessionId") String sessionId,
+            @RequestParam("index") Integer index, @RequestParam("userPrompt") String userPrompt, HttpServletRequest request) {
+        ThrowUtils.throwIf(index == null || index < 1 || userPrompt == null || userPrompt.trim().isEmpty()
+                || userPrompt.length() > 4000, ErrorCode.PARAMS_ERROR, "修改要求或题号无效");
+        Long userId = userService.getLoginUser(request).getId();
+        return locks.withLock(drafts.key(userId, sessionId), () -> {
+            com.yupi.yudada.service.ExamDraftService.Draft draft = editable(userId, sessionId);
+            ThrowUtils.throwIf(index > draft.getQuestions().size(), ErrorCode.PARAMS_ERROR, "题号超出范围");
+            limiter.acquire(userId);
+            String response = aiExamGenerator.generateQuestions(buildModifyPrompt(gson.toJson(draft.getQuestions().get(index - 1)), index, userPrompt));
+            QuestionContentDTO updated = parseUpdatedQuestion(response);
+            ThrowUtils.throwIf(updated == null, ErrorCode.OPERATION_ERROR, "修改题目失败，请重试");
+            validateExam(Collections.singletonList(updated)); draft.getQuestions().set(index - 1, updated);
+            drafts.write(userId, sessionId, draft); return ResultUtils.success(draft.getQuestions());
+        });
+    }
+    private com.yupi.yudada.service.ExamDraftService.Draft editable(Long userId, String sessionId) {
+        com.yupi.yudada.service.ExamDraftService.Draft draft = drafts.read(userId, sessionId);
+        ThrowUtils.throwIf(draft.isSaved() || appService.getById(draft.getAppId()) != null,
+                ErrorCode.PARAMS_ERROR, "该试卷已保存，请创建新的会话"); return draft;
+    }
+    private void validateFile(MultipartFile file) {
+        ThrowUtils.throwIf(file == null || file.isEmpty() || file.getSize() > 10 * 1024 * 1024, ErrorCode.PARAMS_ERROR, "请选择 10MB 以内的文档");
+        String filename = file.getOriginalFilename();
+        ThrowUtils.throwIf(filename == null || !filename.toLowerCase(java.util.Locale.ROOT).matches(".*\\.(pdf|doc|docx|txt)$"),
+                ErrorCode.PARAMS_ERROR, "仅支持 PDF、Word、TXT");
+    }
+    private void validateExam(List<QuestionContentDTO> questions) {
+        com.yupi.yudada.service.ScoringDataService.validateQuestions(questions);
+        for (QuestionContentDTO question : questions) {
+            long correct = question.getOptions().stream().filter(option -> Integer.valueOf(1).equals(option.getScore())).count();
+            ThrowUtils.throwIf(correct != 1 || question.getOptions().stream().anyMatch(option -> option.getScore() == null
+                    || (option.getScore() != 0 && option.getScore() != 1)), ErrorCode.OPERATION_ERROR, "AI 返回的题目答案配置无效，请重试");
         }
-        if (index == null || index < 1) {
-            throw new BusinessException(ErrorCode.PARAMS_ERROR, "index 必须大于等于 1");
-        }
-        if (userPrompt == null || userPrompt.trim().isEmpty()) {
-            throw new BusinessException(ErrorCode.PARAMS_ERROR, "userPrompt 不能为空");
-        }
-
-        String sessionKey = EXAM_SESSION_KEY_PREFIX + sessionId;
-
-        // 2. 从 Redis 获取缓存
-        String cachedResult = stringRedisTemplate.opsForValue().get(sessionKey);
-        if (cachedResult == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR, "考试结果不存在或已过期");
-        }
-
-        List<QuestionContentDTO> questions = parseCachedResult(cachedResult);
-        if (questions == null || questions.isEmpty()) {
-            throw new BusinessException(ErrorCode.NOT_FOUND_ERROR, "考试结果为空或已过期");
-        }
-
-        // 转换为 0-based 索引
-        int zeroBasedIndex = index - 1;
-
-        // 3. 校验 index 范围
-        if (zeroBasedIndex >= questions.size()) {
-            throw new BusinessException(ErrorCode.PARAMS_ERROR, "index 超出题目范围，当前共有 " + questions.size() + " 道题");
-        }
-
-        // 4. 构建二次 Prompt
-        String currentQuestionJson = gson.toJson(questions.get(zeroBasedIndex));
-        String modifyPrompt = buildModifyPrompt(currentQuestionJson, index, userPrompt);
-        log.info("修改题目 Prompt: {}", modifyPrompt);
-
-        // 5. 调用 AI 修改题目
-        String aiResult = aiExamGenerator.generateQuestions(modifyPrompt);
-        log.info("AI 修改返回: {}", aiResult);
-
-        // 6. 解析 AI 返回并更新指定题目
-        QuestionContentDTO updatedQuestion = parseUpdatedQuestion(aiResult);
-        if (updatedQuestion == null) {
-            throw new BusinessException(ErrorCode.SYSTEM_ERROR, "AI 修改失败，未能返回有效的题目格式");
-        }
-
-        // 替换原题目（使用 0-based 索引）
-        questions.set(zeroBasedIndex, updatedQuestion);
-
-        // 7. 写回 Redis（刷新过期时间）
-        String questionsJson = gson.toJson(questions);
-        stringRedisTemplate.opsForValue().set(sessionKey, questionsJson, SESSION_EXPIRE_MINUTES, TimeUnit.MINUTES);
-        log.info("题目已更新并写回 Redis, sessionId: {}, index: {}", sessionId, index);
-
-        return ResultUtils.success(questions);
     }
 
-    /**
-     * 构建修改题目的二次 Prompt
-     *
-     * @param currentQuestion 当前题目的 JSON
-     * @param questionNumber 题目序号（从 1 开始，用于提示）
-     * @param userPrompt     用户修改要求
-     * @return 完整的 Prompt
-     */
     private String buildModifyPrompt(String currentQuestion, int questionNumber, String userPrompt) {
         return String.format(
                 "你是一个专业的题目编辑助手。下面是一道现有的题目（第 %d 题）：\n\n" +
@@ -448,11 +251,9 @@ public class ExamController {
 
             // 4. 构建 Prompt（整合 PDF 内容、应用名称和应用描述）
             String prompt = buildGeneratePrompt(fullText, appName, appDesc);
-            log.info("生成试卷 Prompt: {}", prompt);
 
             // 5. 调用 AI 生成
             String jsonResult = aiExamGenerator.generateQuestions(prompt);
-            log.info("AI 原始返回: {}", jsonResult);
 
             // 6. 解析并转换为 QuestionContentDTO
             List<QuestionContentDTO> questions = parseAiResponse(jsonResult);
@@ -468,7 +269,7 @@ public class ExamController {
             throw e;
         } catch (Exception e) {
             log.error("生成试卷失败", e);
-            throw new BusinessException(ErrorCode.SYSTEM_ERROR, "生成试卷失败: " + e.getMessage());
+            throw new BusinessException(ErrorCode.SYSTEM_ERROR, "生成试卷失败，请重试");
         } finally {
             // 8. 清理临时文件
             if (tempFile != null && tempFile.exists()) {
@@ -601,7 +402,7 @@ public class ExamController {
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
-            log.error("JSON 解析失败, content: {}", jsonContent, e);
+            log.error("AI JSON 解析失败", e);
             throw new BusinessException(ErrorCode.SYSTEM_ERROR, "AI 生成题目解析失败");
         }
     }

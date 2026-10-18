@@ -15,13 +15,14 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+@org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named="RUN_EXTERNAL_TESTS", matches="true")
 public class KnowledgeBaseTest {
 
     @Test
     public void testIngestPdf() {
         // --- 1. 准备 Qwen Embedding 模型 ---
         // ⚠️ 安全提醒：你的 API Key 刚才已经发在对话里了，建议去阿里云后台“废除”旧的并重新生成一个，以防被盗用。
-        String qwenApiKey = "sk-ad540a6a93cc470e9602d6a9e46fa11a";
+        String qwenApiKey = System.getenv("QWEN_API_KEY");
 
         EmbeddingModel embeddingModel = QwenEmbeddingModel.builder()
                 .apiKey(qwenApiKey)
@@ -32,7 +33,7 @@ public class KnowledgeBaseTest {
         // ✅ 修改点2：末尾加上了 :19530
         // ⚠️ 再次确认：请务必确保这个地址是 Zilliz 控制台里的 "Public Endpoint" (公网地址)
         String zillizUri = "https://in03-f2505f5568c8176.serverless.ali-cn-hangzhou.cloud.zilliz.com.cn";
-        String zillizToken = "b51997bba958e9dea87e9ce9eb5cdd598e6fed12a046c178d0960ebccf99f536bb3fce4647db3e909a4bd42869a8a800fe52e4c7";
+        String zillizToken = System.getenv("MILVUS_TOKEN");
 
         EmbeddingStore<TextSegment> embeddingStore = MilvusEmbeddingStore.builder()
                 .uri(zillizUri)

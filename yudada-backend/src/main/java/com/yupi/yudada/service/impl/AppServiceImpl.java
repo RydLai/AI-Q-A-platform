@@ -41,6 +41,20 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
 
     @Resource
     private UserService userService;
+    @Resource private com.yupi.yudada.service.SearchTaskQueue searchTasks;
+
+    @Override @org.springframework.transaction.annotation.Transactional(rollbackFor=Exception.class)
+    public boolean save(App app) {
+        boolean changed=super.save(app);if(changed)searchTasks.touch(app.getId());return changed;
+    }
+    @Override @org.springframework.transaction.annotation.Transactional(rollbackFor=Exception.class)
+    public boolean updateById(App app) {
+        boolean changed=super.updateById(app);if(changed)searchTasks.touch(app.getId());return changed;
+    }
+    @Override @org.springframework.transaction.annotation.Transactional(rollbackFor=Exception.class)
+    public boolean removeById(java.io.Serializable id) {
+        boolean changed=super.removeById(id);if(changed)searchTasks.touch(Long.valueOf(id.toString()));return changed;
+    }
 
     /**
      * 校验数据
@@ -64,13 +78,17 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
             ThrowUtils.throwIf(StringUtils.isBlank(appName), ErrorCode.PARAMS_ERROR,"应用名称不能为空");
             ThrowUtils.throwIf(StringUtils.isBlank(appDesc), ErrorCode.PARAMS_ERROR,"应用描述不能为空");
 
-            AppTypeEnum appTypeEnum = AppTypeEnum.getEnumByValue(appType);
+            AppTypeEnum appTypeEnum = appType==null ? null : AppTypeEnum.getEnumByValue(appType);
             ThrowUtils.throwIf(appTypeEnum == null, ErrorCode.PARAMS_ERROR,"应用类型非法");
-            ScoringStrategyEnum scoringStrategyEnum = ScoringStrategyEnum.getEnumByValue(scoringStrategy);
+            ScoringStrategyEnum scoringStrategyEnum = scoringStrategy==null ? null : ScoringStrategyEnum.getEnumByValue(scoringStrategy);
             ThrowUtils.throwIf(scoringStrategyEnum == null, ErrorCode.PARAMS_ERROR,"评分策略非法");
 
         }
         // 修改数据时，有参数则校验
+        ThrowUtils.throwIf(appType!=null && AppTypeEnum.getEnumByValue(appType)==null,ErrorCode.PARAMS_ERROR,"应用类型非法");
+        ThrowUtils.throwIf(scoringStrategy!=null && ScoringStrategyEnum.getEnumByValue(scoringStrategy)==null,ErrorCode.PARAMS_ERROR,"评分策略非法");
+        ThrowUtils.throwIf(appName!=null && StringUtils.isBlank(appName),ErrorCode.PARAMS_ERROR,"应用名称不能为空");
+        ThrowUtils.throwIf(appDesc!=null && (StringUtils.isBlank(appDesc) || appDesc.length()>2048),ErrorCode.PARAMS_ERROR,"应用描述须为 1 至 2048 字符");
         // 补充校验规则
         if (StringUtils.isNotBlank(appName)) {
             ThrowUtils.throwIf(appName.length() > 80, ErrorCode.PARAMS_ERROR, "应用名称要小于80");
@@ -133,7 +151,7 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         queryWrapper.eq(ObjectUtils.isNotEmpty(reviewerId), "reviewerId", reviewerId);
         // 排序规则
         queryWrapper.orderBy(SqlUtils.validSortField(sortField),
-                sortOrder.equals(CommonConstant.SORT_ORDER_ASC),
+                CommonConstant.SORT_ORDER_ASC.equals(sortOrder),
                 sortField);
         return queryWrapper;
     }

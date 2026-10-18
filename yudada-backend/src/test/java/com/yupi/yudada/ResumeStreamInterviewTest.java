@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 
+@org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named="RUN_EXTERNAL_TESTS", matches="true")
 public class ResumeStreamInterviewTest {
 
     // --- 改动点 1：接口返回值改为 TokenStream ---
@@ -26,7 +27,7 @@ public class ResumeStreamInterviewTest {
 
     @Test
     public void testStreamInterview() {
-        String apiKey = "sk-ad540a6a93cc470e9602d6a9e46fa11a";
+        String apiKey = System.getenv("QWEN_API_KEY");
 
         // --- 改动点 2：使用 QwenStreamingChatModel ---
         StreamingChatLanguageModel streamingChatModel = QwenStreamingChatModel.builder()
@@ -43,7 +44,7 @@ public class ResumeStreamInterviewTest {
         // 向量库 (保持不变，注意 timeout)
         EmbeddingStore<TextSegment> embeddingStore = MilvusEmbeddingStore.builder()
                 .uri("https://in03-f2505f5568c8176.serverless.ali-cn-hangzhou.cloud.zilliz.com.cn")
-                .token("b51997bba958e9dea87e9ce9eb5cdd598e6fed12a046c178d0960ebccf99f536bb3fce4647db3e909a4bd42869a8a800fe52e4c7")
+                .token(System.getenv("MILVUS_TOKEN"))
                 .collectionName("yudada_kb_v2025")
                 .dimension(1024)
                 // ⚠️ LangChain4j 默认字段名就是 id, text, embedding。

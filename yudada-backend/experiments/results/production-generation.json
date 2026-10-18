@@ -1,0 +1,367 @@
+[ {
+  "topic" : "青岚平台2026版的每分钟和每日模型请求额度",
+  "temperature" : 0.0,
+  "clientCalls" : 1,
+  "ms" : 11234.0181,
+  "valid" : true,
+  "result" : {
+    "grounded" : true,
+    "message" : "题目已通过结构、答案和出处校验",
+    "questions" : [ {
+      "title" : "青岚平台2026版普通用户的每分钟模型请求额度是多少？",
+      "options" : [ {
+        "score" : 0,
+        "value" : "青岚平台2026版普通用户每分钟允许10次模型请求。",
+        "key" : "A"
+      }, {
+        "score" : 1,
+        "value" : "青岚平台2026版普通用户每分钟允许12次模型请求。",
+        "key" : "B"
+      }, {
+        "score" : 0,
+        "value" : "青岚平台2026版普通用户每分钟允许15次模型请求。",
+        "key" : "C"
+      }, {
+        "score" : 0,
+        "value" : "青岚平台2026版普通用户每分钟允许20次模型请求。",
+        "key" : "D"
+      } ],
+      "citations" : [ 1 ],
+      "evidence" : "青岚平台2026版普通用户每分钟允许12次模型请求。"
+    }, {
+      "title" : "青岚平台2026版普通用户的每日模型请求额度是多少？",
+      "options" : [ {
+        "score" : 0,
+        "value" : "青岚平台2026版普通用户每日允许100次模型请求。",
+        "key" : "A"
+      }, {
+        "score" : 0,
+        "value" : "青岚平台2026版普通用户每日允许150次模型请求。",
+        "key" : "B"
+      }, {
+        "score" : 1,
+        "value" : "青岚平台2026版普通用户每日允许180次模型请求。",
+        "key" : "C"
+      }, {
+        "score" : 0,
+        "value" : "青岚平台2026版普通用户每日允许200次模型请求。",
+        "key" : "D"
+      } ],
+      "citations" : [ 1 ],
+      "evidence" : "青岚平台2026版普通用户每日允许180次模型请求。"
+    } ],
+    "sources" : [ {
+      "number" : 1,
+      "documentId" : "synthetic",
+      "fileName" : null,
+      "chunkIndex" : 0,
+      "score" : 0.0,
+      "text" : "青岚平台2026版普通用户每分钟允许12次模型请求。青岚平台2026版普通用户每日允许180次模型请求。"
+    } ]
+  }
+}, {
+  "topic" : "青岚平台2026版的每分钟和每日模型请求额度",
+  "temperature" : 0.2,
+  "clientCalls" : 1,
+  "ms" : 8580.488,
+  "valid" : true,
+  "result" : {
+    "grounded" : true,
+    "message" : "题目已通过结构、答案和出处校验",
+    "questions" : [ {
+      "title" : "青岚平台2026版普通用户每分钟允许多少次模型请求？",
+      "options" : [ {
+        "score" : 1,
+        "value" : "12次",
+        "key" : "A"
+      }, {
+        "score" : 0,
+        "value" : "180次",
+        "key" : "B"
+      }, {
+        "score" : 0,
+        "value" : "26次",
+        "key" : "C"
+      }, {
+        "score" : 0,
+        "value" : "60次",
+        "key" : "D"
+      } ],
+      "citations" : [ 1 ],
+      "evidence" : "青岚平台2026版普通用户每分钟允许12次模型请求。"
+    }, {
+      "title" : "青岚平台2026版普通用户每日允许多少次模型请求？",
+      "options" : [ {
+        "score" : 0,
+        "value" : "12次",
+        "key" : "A"
+      }, {
+        "score" : 0,
+        "value" : "100次",
+        "key" : "B"
+      }, {
+        "score" : 1,
+        "value" : "180次",
+        "key" : "C"
+      }, {
+        "score" : 0,
+        "value" : "200次",
+        "key" : "D"
+      } ],
+      "citations" : [ 1 ],
+      "evidence" : "青岚平台2026版普通用户每日允许180次模型请求。"
+    } ],
+    "sources" : [ {
+      "number" : 1,
+      "documentId" : "synthetic",
+      "fileName" : null,
+      "chunkIndex" : 0,
+      "score" : 0.0,
+      "text" : "青岚平台2026版普通用户每分钟允许12次模型请求。青岚平台2026版普通用户每日允许180次模型请求。"
+    } ]
+  }
+}, {
+  "topic" : "青岚平台2026版的每分钟和每日模型请求额度",
+  "temperature" : 0.7,
+  "clientCalls" : 1,
+  "ms" : 11175.8239,
+  "valid" : true,
+  "result" : {
+    "grounded" : true,
+    "message" : "题目已通过结构、答案和出处校验",
+    "questions" : [ {
+      "title" : "青岚平台2026版普通用户的每分钟模型请求额度是多少？",
+      "options" : [ {
+        "score" : 0,
+        "value" : "青岚平台2026版普通用户每分钟允许10次模型请求。",
+        "key" : "A"
+      }, {
+        "score" : 1,
+        "value" : "青岚平台2026版普通用户每分钟允许12次模型请求。",
+        "key" : "B"
+      }, {
+        "score" : 0,
+        "value" : "青岚平台2026版普通用户每分钟允许15次模型请求。",
+        "key" : "C"
+      }, {
+        "score" : 0,
+        "value" : "青岚平台2026版普通用户每分钟允许20次模型请求。",
+        "key" : "D"
+      } ],
+      "citations" : [ 1 ],
+      "evidence" : "青岚平台2026版普通用户每分钟允许12次模型请求。"
+    }, {
+      "title" : "青岚平台2026版普通用户的每日模型请求额度是多少？",
+      "options" : [ {
+        "score" : 0,
+        "value" : "青岚平台2026版普通用户每日允许100次模型请求。",
+        "key" : "A"
+      }, {
+        "score" : 0,
+        "value" : "青岚平台2026版普通用户每日允许150次模型请求。",
+        "key" : "B"
+      }, {
+        "score" : 1,
+        "value" : "青岚平台2026版普通用户每日允许180次模型请求。",
+        "key" : "C"
+      }, {
+        "score" : 0,
+        "value" : "青岚平台2026版普通用户每日允许200次模型请求。",
+        "key" : "D"
+      } ],
+      "citations" : [ 1 ],
+      "evidence" : "青岚平台2026版普通用户每日允许180次模型请求。"
+    } ],
+    "sources" : [ {
+      "number" : 1,
+      "documentId" : "synthetic",
+      "fileName" : null,
+      "chunkIndex" : 0,
+      "score" : 0.0,
+      "text" : "青岚平台2026版普通用户每分钟允许12次模型请求。青岚平台2026版普通用户每日允许180次模型请求。"
+    } ]
+  }
+}, {
+  "topic" : "青岚平台2026版的向量维度和索引距离",
+  "temperature" : 0.0,
+  "clientCalls" : 1,
+  "ms" : 8459.5385,
+  "valid" : true,
+  "result" : {
+    "grounded" : true,
+    "message" : "题目已通过结构、答案和出处校验",
+    "questions" : [ {
+      "title" : "青岚平台2026版的资料向量维度是多少？",
+      "options" : [ {
+        "score" : 1,
+        "value" : "1024",
+        "key" : "A"
+      }, {
+        "score" : 0,
+        "value" : "768",
+        "key" : "B"
+      }, {
+        "score" : 0,
+        "value" : "512",
+        "key" : "C"
+      }, {
+        "score" : 0,
+        "value" : "2048",
+        "key" : "D"
+      } ],
+      "citations" : [ 1 ],
+      "evidence" : "青岚平台2026版资料向量维度为1024。"
+    }, {
+      "title" : "青岚平台2026版资料索引使用的距离度量方式是什么？",
+      "options" : [ {
+        "score" : 0,
+        "value" : "EUCLIDEAN",
+        "key" : "A"
+      }, {
+        "score" : 0,
+        "value" : "MANHATTAN",
+        "key" : "B"
+      }, {
+        "score" : 1,
+        "value" : "COSINE距离",
+        "key" : "C"
+      }, {
+        "score" : 0,
+        "value" : "HAMMING",
+        "key" : "D"
+      } ],
+      "citations" : [ 1 ],
+      "evidence" : "青岚平台2026版资料索引使用COSINE距离。"
+    } ],
+    "sources" : [ {
+      "number" : 1,
+      "documentId" : "synthetic",
+      "fileName" : null,
+      "chunkIndex" : 0,
+      "score" : 0.0,
+      "text" : "青岚平台2026版资料向量维度为1024。青岚平台2026版资料索引使用COSINE距离。"
+    } ]
+  }
+}, {
+  "topic" : "青岚平台2026版的向量维度和索引距离",
+  "temperature" : 0.2,
+  "clientCalls" : 1,
+  "ms" : 8372.9015,
+  "valid" : true,
+  "result" : {
+    "grounded" : true,
+    "message" : "题目已通过结构、答案和出处校验",
+    "questions" : [ {
+      "title" : "青岚平台2026版的资料向量维度是多少？",
+      "options" : [ {
+        "score" : 0,
+        "value" : "512",
+        "key" : "A"
+      }, {
+        "score" : 1,
+        "value" : "1024",
+        "key" : "B"
+      }, {
+        "score" : 0,
+        "value" : "2048",
+        "key" : "C"
+      }, {
+        "score" : 0,
+        "value" : "768",
+        "key" : "D"
+      } ],
+      "citations" : [ 1 ],
+      "evidence" : "青岚平台2026版资料向量维度为1024。"
+    }, {
+      "title" : "青岚平台2026版资料索引使用的距离度量方式是什么？",
+      "options" : [ {
+        "score" : 0,
+        "value" : "EUCLIDEAN",
+        "key" : "A"
+      }, {
+        "score" : 0,
+        "value" : "MANHATTAN",
+        "key" : "B"
+      }, {
+        "score" : 1,
+        "value" : "COSINE",
+        "key" : "C"
+      }, {
+        "score" : 0,
+        "value" : "HAMMING",
+        "key" : "D"
+      } ],
+      "citations" : [ 1 ],
+      "evidence" : "青岚平台2026版资料索引使用COSINE距离。"
+    } ],
+    "sources" : [ {
+      "number" : 1,
+      "documentId" : "synthetic",
+      "fileName" : null,
+      "chunkIndex" : 0,
+      "score" : 0.0,
+      "text" : "青岚平台2026版资料向量维度为1024。青岚平台2026版资料索引使用COSINE距离。"
+    } ]
+  }
+}, {
+  "topic" : "青岚平台2026版的向量维度和索引距离",
+  "temperature" : 0.7,
+  "clientCalls" : 1,
+  "ms" : 8317.9437,
+  "valid" : true,
+  "result" : {
+    "grounded" : true,
+    "message" : "题目已通过结构、答案和出处校验",
+    "questions" : [ {
+      "title" : "青岚平台2026版的资料向量维度是多少？",
+      "options" : [ {
+        "score" : 0,
+        "value" : "512",
+        "key" : "A"
+      }, {
+        "score" : 1,
+        "value" : "1024",
+        "key" : "B"
+      }, {
+        "score" : 0,
+        "value" : "2048",
+        "key" : "C"
+      }, {
+        "score" : 0,
+        "value" : "768",
+        "key" : "D"
+      } ],
+      "citations" : [ 1 ],
+      "evidence" : "青岚平台2026版资料向量维度为1024。"
+    }, {
+      "title" : "青岚平台2026版资料索引采用哪种距离度量方式？",
+      "options" : [ {
+        "score" : 0,
+        "value" : "EUCLIDEAN",
+        "key" : "A"
+      }, {
+        "score" : 0,
+        "value" : "MANHATTAN",
+        "key" : "B"
+      }, {
+        "score" : 1,
+        "value" : "COSINE",
+        "key" : "C"
+      }, {
+        "score" : 0,
+        "value" : "HAMMING",
+        "key" : "D"
+      } ],
+      "citations" : [ 1 ],
+      "evidence" : "青岚平台2026版资料索引使用COSINE距离。"
+    } ],
+    "sources" : [ {
+      "number" : 1,
+      "documentId" : "synthetic",
+      "fileName" : null,
+      "chunkIndex" : 0,
+      "score" : 0.0,
+      "text" : "青岚平台2026版资料向量维度为1024。青岚平台2026版资料索引使用COSINE距离。"
+    } ]
+  }
+} ]

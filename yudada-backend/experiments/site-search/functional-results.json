@@ -1,0 +1,4 @@
+{
+  "functionalChecks" : [ "latest question only", "question -> app deduplication", "Chinese substring", "English typo", "cursor pagination", "current DB review recheck", "review/rename/question delete/app delete outbox sync", "public HTTP search", "rebuild requires admin" ],
+  "modelApiCalls" : 0
+}

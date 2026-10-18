@@ -1,39 +1,9 @@
-# 线上配置文件
-# @author <a href="https://github.com/liyupi">程序员鱼皮</a>
-# @from <a href="https://yupi.icu">编程导航知识星球</a>
+# 凭据和依赖地址统一使用 application.yml 的环境变量。
 server:
-  port: 8101
+  address: ${SERVER_ADDRESS:127.0.0.1}
 spring:
-  # 数据库配置
-  # todo 需替换配置
-  datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/yudada
-    username: root
-    password: 123456
-  # Redis 配置
-  # todo 需替换配置
-  redis:
-    database: 1
-    host: localhost
-    port: 6379
-    timeout: 5000
-    password: 123456
-
-mybatis-plus:
-  configuration:
-    # 生产环境关闭日志
-    log-impl: ''
-# 接口文档配置
+  devtools:
+    restart:
+      enabled: false
 knife4j:
-  basic:
-    enable: true
-    username: root
-    password: 123456
-rocketmq:
-  # 关键：必须填你的阿里云公网IP（或者内网IP，如果是在服务器上跑）
-  name-server: 182.92.60.12:9876
-  consumer:
-    group: es-sync-group # 消费者组名，对应你代码里的 consumerGroup
-    # 这一行通常用来设置超时时间，防止网络慢导致超时
-    push-consumer-max-timeout-millis: 3000
+  enable: false

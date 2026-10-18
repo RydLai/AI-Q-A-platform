@@ -46,6 +46,23 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
 
     @Resource
     private AppService appService;
+    @Resource private com.yupi.yudada.service.AppAccessService access;
+    @Resource private com.yupi.yudada.service.SearchTaskQueue searchTasks;
+
+    @Override @org.springframework.transaction.annotation.Transactional(rollbackFor=Exception.class)
+    public boolean save(Question question) {
+        boolean changed=super.save(question);if(changed)searchTasks.touch(question.getAppId());return changed;
+    }
+    @Override @org.springframework.transaction.annotation.Transactional(rollbackFor=Exception.class)
+    public boolean updateById(Question question) {
+        Question before=getById(question.getId());boolean changed=super.updateById(question);
+        if(changed){if(before!=null)searchTasks.touch(before.getAppId());searchTasks.touch(question.getAppId());}return changed;
+    }
+    @Override @org.springframework.transaction.annotation.Transactional(rollbackFor=Exception.class)
+    public boolean removeById(java.io.Serializable id) {
+        Question before=getById(id);boolean changed=super.removeById(id);
+        if(changed && before!=null)searchTasks.touch(before.getAppId());return changed;
+    }
 
     /**
      * 校验数据
@@ -64,6 +81,9 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
             // 补充校验规则
             ThrowUtils.throwIf(StringUtils.isBlank(questionContent), ErrorCode.PARAMS_ERROR, "题目不能为空");
             ThrowUtils.throwIf(appId == null || appId <= 0, ErrorCode.PARAMS_ERROR, "appId非法");
+        }
+        if (questionContent != null) {
+            com.yupi.yudada.service.ScoringDataService.validateQuestions(cn.hutool.json.JSONUtil.toList(questionContent, com.yupi.yudada.model.dto.question.QuestionContentDTO.class));
         }
         // 修改数据时，有参数则校验
         // 补充校验规则
@@ -107,8 +127,9 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         queryWrapper.eq(ObjectUtils.isNotEmpty(userId), "userId", userId);
         // 排序规则
         queryWrapper.orderBy(SqlUtils.validSortField(sortField),
-                sortOrder.equals(CommonConstant.SORT_ORDER_ASC),
+                CommonConstant.SORT_ORDER_ASC.equals(sortOrder),
                 sortField);
+        if ("createTime".equals(sortField)) queryWrapper.orderByDesc("id");
         return queryWrapper;
     }
 
@@ -136,6 +157,7 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         questionVO.setUser(userVO);
         // endregion
 
+        protect(questionVO, request);
         return questionVO;
     }
 
@@ -155,7 +177,9 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         }
         // 对象列表 => 封装对象列表
         List<QuestionVO> questionVOList = questionList.stream().map(question -> {
-            return QuestionVO.objToVo(question);
+            QuestionVO vo = QuestionVO.objToVo(question);
+            protect(vo, request);
+            return vo;
         }).collect(Collectors.toList());
 
         // 可以根据需要为封装对象补充值，不需要的内容可以删除
@@ -180,4 +204,16 @@ public class QuestionServiceImpl extends ServiceImpl<QuestionMapper, Question> i
         return questionVOPage;
     }
 
+    private void protect(QuestionVO vo, HttpServletRequest request) {
+        App app = access.requireRead(vo.getAppId(), request);
+        User viewer = userService.getLoginUserPermitNull(request);
+        if (!access.canManage(app, viewer) && vo.getQuestionContent() != null) {
+            vo.getQuestionContent().forEach(q -> {
+                if (q.getOptions() != null) q.getOptions().forEach(option -> {
+                    option.setScore(null);
+                    option.setResult(null);
+                });
+            });
+        }
+    }
 }

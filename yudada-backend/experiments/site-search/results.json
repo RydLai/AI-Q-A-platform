@@ -1,0 +1,37 @@
+{
+  "functionalChecks" : [ "latest question only", "question -> app deduplication", "Chinese substring", "English typo", "cursor pagination", "current DB review recheck", "review/rename/question delete/app delete outbox sync", "public HTTP search", "rebuild requires admin" ],
+  "modelApiCalls" : 0,
+  "benchmarkDocuments" : 12000,
+  "bulkBuildMs" : 25811,
+  "queries" : {
+    "Java" : {
+      "p50RoundTripMs" : 174,
+      "p95RoundTripMs" : 353,
+      "trackedHits" : 10000
+    },
+    "程基" : {
+      "p50RoundTripMs" : 85,
+      "p95RoundTripMs" : 127,
+      "trackedHits" : 10000
+    },
+    "二叉树" : {
+      "p50RoundTripMs" : 121,
+      "p95RoundTripMs" : 220,
+      "trackedHits" : 10000
+    },
+    "Jvaa" : {
+      "p50RoundTripMs" : 111,
+      "p95RoundTripMs" : 162,
+      "trackedHits" : 10000
+    },
+    "没有这样的词zzzz" : {
+      "p50RoundTripMs" : 42,
+      "p95RoundTripMs" : 97,
+      "trackedHits" : 0
+    }
+  },
+  "cursorUniqueDocuments" : 12000,
+  "cursorTraversalMs" : 48825,
+  "conditions" : "Single client over SSH tunnel, 1 shard, 0 replicas, ES 7.17.29 heap 256 MB; synthetic short app/question documents. Not a production concurrency or million-document capacity test.",
+  "measuredAt" : "Sat Oct 17 10:53:49 CST 2026"
+}

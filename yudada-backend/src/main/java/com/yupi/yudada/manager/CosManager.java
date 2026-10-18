@@ -20,8 +20,8 @@ public class CosManager {
     @Resource
     private CosClientConfig cosClientConfig;
 
-    @Resource
-    private COSClient cosClient;
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.beans.factory.ObjectProvider<COSClient> cosClient;
 
     /**
      * 上传对象
@@ -33,7 +33,7 @@ public class CosManager {
     public PutObjectResult putObject(String key, String localFilePath) {
         PutObjectRequest putObjectRequest = new PutObjectRequest(cosClientConfig.getBucket(), key,
                 new File(localFilePath));
-        return cosClient.putObject(putObjectRequest);
+        return cosClient.getObject().putObject(putObjectRequest);
     }
 
     /**
@@ -46,6 +46,6 @@ public class CosManager {
     public PutObjectResult putObject(String key, File file) {
         PutObjectRequest putObjectRequest = new PutObjectRequest(cosClientConfig.getBucket(), key,
                 file);
-        return cosClient.putObject(putObjectRequest);
+        return cosClient.getObject().putObject(putObjectRequest);
     }
 }

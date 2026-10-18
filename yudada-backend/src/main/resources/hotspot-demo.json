@@ -1,0 +1,296 @@
+{
+  "title": "读懂网页搜索与抓取｜流程演示",
+  "summary": "基于 DeepSeek 公开文档的人工阅读笔记，体验三关答题、证据解析与星级结算。本专题是功能演示，不代表今日热榜。",
+  "category": "AI",
+  "eventDate": "2026-10-17",
+  "sources": [
+    {
+      "number": 1,
+      "title": "DeepSeek Search / Fetch 文档阅读笔记（人工整理）",
+      "url": "https://api-docs.deepseek.com/zh-cn/guides/search/",
+      "publishedAt": "",
+      "text": "以下是公开文档的人工整理笔记，不是完整网页原文。\n搜索接口把结果组织为 JSON，便于程序逐项读取。\n抓取接口把页面正文整理为 Markdown，方便后续处理。\n这两个接口提交请求时使用 POST 方法。\n搜索请求的 count 参数允许最多返回 50 条结果。\n搜索词 query 的长度上限为 128 个 Unicode 字符。\n抓取请求中的 URL 长度最多为 8192。\n请求通过 Bearer 方式携带 API 凭据。\n官方接口地址采用 HTTPS 传输协议。\n搜索结果的日期使用 UTC，并采用 RFC 3339 格式。"
+    }
+  ],
+  "questions": [
+    {
+      "stage": 1,
+      "title": "搜索结果采用哪种结构化表示？",
+      "options": [
+        {
+          "key": "A",
+          "value": "JSON",
+          "score": 1
+        },
+        {
+          "key": "B",
+          "value": "CSV",
+          "score": 0
+        },
+        {
+          "key": "C",
+          "value": "XML",
+          "score": 0
+        },
+        {
+          "key": "D",
+          "value": "YAML",
+          "score": 0
+        }
+      ],
+      "explanation": "本题考查阅读笔记中的明确说明：搜索接口把结果组织为 JSON，便于程序逐项读取。",
+      "citations": [
+        1
+      ],
+      "evidence": "搜索接口把结果组织为 JSON，便于程序逐项读取。"
+    },
+    {
+      "stage": 1,
+      "title": "网页抓取后的正文采用什么格式？",
+      "options": [
+        {
+          "key": "A",
+          "value": "PNG",
+          "score": 0
+        },
+        {
+          "key": "B",
+          "value": "Markdown",
+          "score": 1
+        },
+        {
+          "key": "C",
+          "value": "MP3",
+          "score": 0
+        },
+        {
+          "key": "D",
+          "value": "PDF",
+          "score": 0
+        }
+      ],
+      "explanation": "本题考查阅读笔记中的明确说明：抓取接口把页面正文整理为 Markdown，方便后续处理。",
+      "citations": [
+        1
+      ],
+      "evidence": "抓取接口把页面正文整理为 Markdown，方便后续处理。"
+    },
+    {
+      "stage": 1,
+      "title": "搜索与抓取请求使用哪种 HTTP 方法？",
+      "options": [
+        {
+          "key": "A",
+          "value": "GET",
+          "score": 0
+        },
+        {
+          "key": "B",
+          "value": "DELETE",
+          "score": 0
+        },
+        {
+          "key": "C",
+          "value": "POST",
+          "score": 1
+        },
+        {
+          "key": "D",
+          "value": "PATCH",
+          "score": 0
+        }
+      ],
+      "explanation": "本题考查阅读笔记中的明确说明：这两个接口提交请求时使用 POST 方法。",
+      "citations": [
+        1
+      ],
+      "evidence": "这两个接口提交请求时使用 POST 方法。"
+    },
+    {
+      "stage": 2,
+      "title": "一次搜索最多可以请求多少条结果？",
+      "options": [
+        {
+          "key": "A",
+          "value": "5",
+          "score": 0
+        },
+        {
+          "key": "B",
+          "value": "500",
+          "score": 0
+        },
+        {
+          "key": "C",
+          "value": "5000",
+          "score": 0
+        },
+        {
+          "key": "D",
+          "value": "50",
+          "score": 1
+        }
+      ],
+      "explanation": "本题考查阅读笔记中的明确说明：搜索请求的 count 参数允许最多返回 50 条结果。",
+      "citations": [
+        1
+      ],
+      "evidence": "搜索请求的 count 参数允许最多返回 50 条结果。"
+    },
+    {
+      "stage": 2,
+      "title": "搜索词的字符数上限是多少？",
+      "options": [
+        {
+          "key": "A",
+          "value": "128",
+          "score": 1
+        },
+        {
+          "key": "B",
+          "value": "32",
+          "score": 0
+        },
+        {
+          "key": "C",
+          "value": "64",
+          "score": 0
+        },
+        {
+          "key": "D",
+          "value": "256",
+          "score": 0
+        }
+      ],
+      "explanation": "本题考查阅读笔记中的明确说明：搜索词 query 的长度上限为 128 个 Unicode 字符。",
+      "citations": [
+        1
+      ],
+      "evidence": "搜索词 query 的长度上限为 128 个 Unicode 字符。"
+    },
+    {
+      "stage": 2,
+      "title": "传给抓取接口的 URL 长度上限是多少？",
+      "options": [
+        {
+          "key": "A",
+          "value": "512",
+          "score": 0
+        },
+        {
+          "key": "B",
+          "value": "8192",
+          "score": 1
+        },
+        {
+          "key": "C",
+          "value": "1024",
+          "score": 0
+        },
+        {
+          "key": "D",
+          "value": "2048",
+          "score": 0
+        }
+      ],
+      "explanation": "本题考查阅读笔记中的明确说明：抓取请求中的 URL 长度最多为 8192。",
+      "citations": [
+        1
+      ],
+      "evidence": "抓取请求中的 URL 长度最多为 8192。"
+    },
+    {
+      "stage": 3,
+      "title": "哪一种鉴权方式符合这份笔记？",
+      "options": [
+        {
+          "key": "A",
+          "value": "Basic",
+          "score": 0
+        },
+        {
+          "key": "B",
+          "value": "Digest",
+          "score": 0
+        },
+        {
+          "key": "C",
+          "value": "Bearer",
+          "score": 1
+        },
+        {
+          "key": "D",
+          "value": "匿名访问",
+          "score": 0
+        }
+      ],
+      "explanation": "本题考查阅读笔记中的明确说明：请求通过 Bearer 方式携带 API 凭据。",
+      "citations": [
+        1
+      ],
+      "evidence": "请求通过 Bearer 方式携带 API 凭据。"
+    },
+    {
+      "stage": 3,
+      "title": "根据笔记，接口地址应采用什么协议？",
+      "options": [
+        {
+          "key": "A",
+          "value": "HTTP",
+          "score": 0
+        },
+        {
+          "key": "B",
+          "value": "FTP",
+          "score": 0
+        },
+        {
+          "key": "C",
+          "value": "SMTP",
+          "score": 0
+        },
+        {
+          "key": "D",
+          "value": "HTTPS",
+          "score": 1
+        }
+      ],
+      "explanation": "本题考查阅读笔记中的明确说明：官方接口地址采用 HTTPS 传输协议。",
+      "citations": [
+        1
+      ],
+      "evidence": "官方接口地址采用 HTTPS 传输协议。"
+    },
+    {
+      "stage": 3,
+      "title": "搜索结果日期采用什么格式？",
+      "options": [
+        {
+          "key": "A",
+          "value": "RFC 3339",
+          "score": 1
+        },
+        {
+          "key": "B",
+          "value": "Unix 秒数",
+          "score": 0
+        },
+        {
+          "key": "C",
+          "value": "本地中文日期",
+          "score": 0
+        },
+        {
+          "key": "D",
+          "value": "RFC 822",
+          "score": 0
+        }
+      ],
+      "explanation": "本题考查阅读笔记中的明确说明：搜索结果的日期使用 UTC，并采用 RFC 3339 格式。",
+      "citations": [
+        1
+      ],
+      "evidence": "搜索结果的日期使用 UTC，并采用 RFC 3339 格式。"
+    }
+  ]
+}

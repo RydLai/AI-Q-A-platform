@@ -56,7 +56,8 @@ create table if not exists question
     createTime      datetime default CURRENT_TIMESTAMP not null comment '创建时间',
     updateTime      datetime default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP comment '更新时间',
     isDelete        tinyint  default 0                 not null comment '是否删除',
-    index idx_appId (appId)
+    index idx_appId (appId),
+    index idx_search_latest_question (appId, isDelete, createTime, id)
 ) comment '题目' collate = utf8mb4_unicode_ci;
 
 -- 评分结果表
@@ -138,3 +139,68 @@ create table if not exists user_answer_1
     index idx_appId (appId),
     index idx_userId (userId)
 ) comment '用户答题记录分表 1' collate = utf8mb4_unicode_ci;
+
+-- 帖子表（Post.id 由应用生成）
+create table if not exists post
+(
+    id         bigint                             not null primary key,
+    title      varchar(512)                       null,
+    content    text                               null,
+    tags       varchar(1024)                      null comment '标签列表 JSON',
+    thumbNum   int      default 0                 not null,
+    favourNum  int      default 0                 not null,
+    userId     bigint                             not null,
+    createTime datetime default CURRENT_TIMESTAMP not null,
+    updateTime datetime default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP,
+    isDelete   tinyint  default 0                 not null,
+    index idx_userId (userId),
+    index idx_createTime (createTime)
+) comment '帖子' collate = utf8mb4_unicode_ci;
+
+-- 帖子点赞表
+create table if not exists post_thumb
+(
+    id         bigint auto_increment primary key,
+    postId     bigint                             not null,
+    userId     bigint                             not null,
+    createTime datetime default CURRENT_TIMESTAMP not null,
+    updateTime datetime default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP,
+    unique key uk_post_user (postId, userId),
+    index idx_userId (userId)
+) comment '帖子点赞' collate = utf8mb4_unicode_ci;
+
+-- 帖子收藏表
+create table if not exists post_favour
+(
+    id         bigint auto_increment primary key,
+    postId     bigint                             not null,
+    userId     bigint                             not null,
+    createTime datetime default CURRENT_TIMESTAMP not null,
+    updateTime datetime default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP,
+    unique key uk_post_user (postId, userId),
+    index idx_userId (userId)
+) comment '帖子收藏' collate = utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS knowledge_document (
+    id varchar(32) NOT NULL PRIMARY KEY,
+    userId bigint NOT NULL,
+    fileName varchar(255) NOT NULL,
+    fileDigest varchar(64) NOT NULL,
+    characterCount int NOT NULL DEFAULT 0,
+    chunkCount int NOT NULL DEFAULT 0,
+    status varchar(16) NOT NULL DEFAULT 'PROCESSING',
+    errorMessage varchar(512) DEFAULT NULL,
+    createTime datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updateTime datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_knowledge_owner (userId, createTime),
+    INDEX idx_knowledge_digest (userId, fileDigest)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 全站搜索同步任务；与应用/题目写入同事务提交。
+CREATE TABLE IF NOT EXISTS search_index_task (
+    appId bigint NOT NULL PRIMARY KEY,
+    version bigint NOT NULL DEFAULT 1,
+    updateTime datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    retryAt datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    failures int NOT NULL DEFAULT 0,
+    INDEX idx_search_retry (retryAt, appId)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

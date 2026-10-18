@@ -11,7 +11,8 @@
     <groupId>com.yupi</groupId>
     <artifactId>yudada-backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>yudada-backend</name>
+    <name>AI 智能答题应用平台 · 后端</name>
+    <description>AI 智能答题应用平台后端服务</description>
     <properties>
         <java.version>1.8</java.version>
         <!-- 统一protobuf版本 -->
@@ -19,6 +20,12 @@
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <!-- ShardingSphere Standalone 的运行时元数据仓库也需要 H2。 -->
+            <scope>runtime</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-freemarker</artifactId>

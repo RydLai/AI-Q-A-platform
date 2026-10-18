@@ -1,28 +1,19 @@
-# 测试配置文件
-# @author <a href="https://github.com/liyupi">程序员鱼皮</a>
-# @from <a href="https://yupi.icu">编程导航知识星球</a>
-server:
-  port: 8101
+# 集成测试须显式提供隔离的依赖，避免误连接线上服务。
 spring:
-  # 数据库配置
-  # todo 需替换配置
-  datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/yudada
-    username: root
-    password: 123456
-  # Redis 配置
-  # todo 需替换配置
+  shardingsphere:
+    datasource:
+      yudada:
+        jdbc-url: ${TEST_DB_URL:jdbc:mysql://127.0.0.1:13306/yudada_test?serverTimezone=Asia/Shanghai}
+        username: ${TEST_DB_USER:yudada_test}
+        password: ${TEST_DB_PASSWORD:}
   redis:
-    database: 1
-    host: localhost
-    port: 6379
-    timeout: 5000
-    password: 123456
-rocketmq:
-  # 关键：必须填你的阿里云公网IP（或者内网IP，如果是在服务器上跑）
-  name-server: 182.92.60.12:9876
-  consumer:
-    group: es-sync-group # 消费者组名，对应你代码里的 consumerGroup
-    # 这一行通常用来设置超时时间，防止网络慢导致超时
-    push-consumer-max-timeout-millis: 3000
+    host: 127.0.0.1
+    port: 16379
+    database: 15
+    password: ${TEST_REDIS_PASSWORD:}
+  elasticsearch:
+    uris: http://127.0.0.1:19200
+canal:
+  enabled: false
+knowledge:
+  enabled: false

@@ -24,10 +24,12 @@ public class RedissonConfig {
     @Bean
     public RedissonClient redissonClient() {
         Config config = new Config();
-        config.useSingleServer()
+        config.setThreads(2).setNettyThreads(2);
+        org.redisson.config.SingleServerConfig single = config.useSingleServer()
                 .setAddress("redis://" + host + ":" + port)
-                .setDatabase(database)
-                .setPassword(password);
+                .setDatabase(database).setConnectionPoolSize(16).setConnectionMinimumIdleSize(2)
+                .setSubscriptionConnectionPoolSize(4).setSubscriptionConnectionMinimumIdleSize(1);
+        if(password!=null && !password.isEmpty()) single.setPassword(password);
         return Redisson.create(config);
     }
 }

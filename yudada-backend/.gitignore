@@ -145,3 +145,8 @@ fabric.properties
 # Android studio 3.1+ serialized cache file
 .idea/caches/build_file_checksums.ser
 
+
+# 私有凭据和本地运行配置
+.local/
+.env
+.env.*

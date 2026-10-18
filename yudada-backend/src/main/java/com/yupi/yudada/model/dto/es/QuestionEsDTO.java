@@ -11,6 +11,7 @@ import java.util.Date;
 // 索引名: question, 1个分片, 1个副本
 @Data
 @Document(indexName = "question")
+@org.springframework.data.elasticsearch.annotations.Setting(shards = 1, replicas = 0)
 public class QuestionEsDTO implements Serializable {
 
     private static final long serialVersionUID = 1L;
