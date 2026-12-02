@@ -2,9 +2,9 @@
 
 基于 Java 8、Spring Boot、MyBatis-Plus 和 ShardingSphere 的答题平台后端，提供用户与应用管理、题目与评分配置、在线答题、AI 出题和全站搜索功能。
 
-全站搜索使用 Elasticsearch / IK，通过应用名称、简介、题干和选项文字检索所属应用。部署前需要迁移搜索任务表，配置、接口和实测见 [全站搜索说明](D:/Java/websoft/yudada/yudada/SEARCH.md)。
+全站搜索使用 Elasticsearch / IK，通过应用名称、简介、题干和选项文字检索所属应用。部署前需要迁移搜索任务表，配置、接口和实测见 [全站搜索说明](../SEARCH.md)。
 
-Chat、出题及 AI 评分默认使用 `deepseek-flash`，通过私有配置或 `DEEPSEEK_API_KEY` 配置密钥。Embedding 和 Rerank 使用原 Qwen 配置，详见 [DeepSeek Chat 迁移](D:/Java/websoft/yudada/yudada/DEEPSEEK.md)。
+Chat、出题及 AI 评分默认使用 `deepseek-flash`，通过私有配置或 `DEEPSEEK_API_KEY` 配置密钥。Embedding 和 Rerank 使用原 Qwen 配置，详见 [DeepSeek Chat 迁移](../DEEPSEEK.md)。
 
 ## 初始模板来源与说明
 
